@@ -12,13 +12,14 @@ public:
 	ModuleAudio(Application* app, bool start_enabled = true);
 	~ModuleAudio();
 
-	bool Init();
-	bool CleanUp();
+	bool Init() override;
+	update_status Update() override;
+	bool CleanUp() override;
 
 	// Play a music file
 	bool PlayMusic(const char* path, float fade_time = DEFAULT_MUSIC_FADE_TIME);
 
-	// Load a sound in memory
+	// Load a sound in memory. Returns its id for PlayFx (an invalid id if it fails)
 	unsigned int LoadFx(const char* path);
 
 	// Play a previously loaded sound

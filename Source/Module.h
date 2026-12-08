@@ -57,6 +57,14 @@ public:
 		return UPDATE_CONTINUE;
 	}
 
+	// Called 0..n times per frame, always with the same dt (PHYSICS_DT)
+	// Apply forces here: they act on exactly one physics step, whatever the fps
+	virtual update_status FixedUpdate(float dt)
+	{
+		return UPDATE_CONTINUE;
+	}
+
+	// Once per frame: input and drawing in world space (inside the camera)
 	virtual update_status Update()
 	{
 		return UPDATE_CONTINUE;
@@ -65,6 +73,11 @@ public:
 	virtual update_status PostUpdate()
 	{
 		return UPDATE_CONTINUE;
+	}
+
+	// Once per frame, after the world: drawing in screen space (HUD, menus)
+	virtual void DrawUI()
+	{
 	}
 
 	virtual bool CleanUp() 

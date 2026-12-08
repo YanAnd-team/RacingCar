@@ -2,18 +2,18 @@
 
 #include "Globals.h"
 #include "Module.h"
-
-#include "p2Point.h"
-
-#include "raylib.h"
 #include "Timer.h"
-#include <vector>
-#include <utility>
 
 class PhysBody;
-class PhysicEntity;
-class Ball;
 
+// Flow of a race: TITLE -> COUNTDOWN -> RACE -> RESULTS -> TITLE
+enum class GameState
+{
+	TITLE,
+	COUNTDOWN,
+	RACE,
+	RESULTS
+};
 
 class ModuleGame : public Module
 {
@@ -21,41 +21,46 @@ public:
 	ModuleGame(Application* app, bool start_enabled = true);
 	~ModuleGame();
 
-	bool Start();
-	update_status Update();
-	bool CleanUp();
+	bool Start() override;
+	update_status Update() override;
+	void DrawUI() override;
+	bool CleanUp() override;
 
 	void OnCollision(PhysBody* bodyA, PhysBody* bodyB) override;
 
-	void DestroyEntity(PhysicEntity* entity);
-	void DestroyBall(Ball* ball);
+	GameState GetState() const;
+	// Cars only accept input while racing
+	bool IsRacing() const;
 
-	// NULL if pbody is not a ball
-	Ball* FindBall(PhysBody* pbody);
-	bool IsMerging(Ball* ball);
-	void DestroyAllEntities();
+private:
 
-public:
+	void ChangeState(GameState new_state);
 
-	std::vector<PhysicEntity*> entities;
+	void UpdateTitle();
+	void UpdateCountdown();
+	void UpdateRace();
+	void UpdateResults();
 
-	Texture2D circle;
-	Texture2D box;
-	Texture2D rick;
+	void DrawTitle() const;
+	void DrawCountdown() const;
+	void DrawRace() const;
+	void DrawResults() const;
 
-	uint32 bonus_fx;
+	// Placeholder until the track exists: shows that the camera works
+	void DrawWorldGrid() const;
 
-	vec2<int> ray;
-	bool ray_on;
+private:
 
-	// Sensor at the bottom of the screen
-	PhysBody* sensor;
-	std::vector<PhysBody*> bodies_to_destroy;
+	GameState state;
 
-	// Top view balls
-	std::vector<Ball*> balls;
-	Timer spawn_timer;
+	// Time since the current state started
+	Timer state_timer;
+	// Time of the whole race, starts at GO
+	Timer race_timer;
+	double final_time;
 
-	// Pairs of balls that touched: merged in Update()
-	std::vector<std::pair<Ball*, Ball*>> balls_to_merge;
+	// Last countdown number that played its sound: 3, 2, 1, 0 = GO
+	int countdown_last_beep;
+
+	uint32 countdown_fx;
 };

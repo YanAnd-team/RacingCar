@@ -1,31 +1,27 @@
-#ifndef __MODULEFONTS_H__
-#define __MODULEFONTS_H__
+#pragma once
 
 #include "Module.h"
 
+// UI font. Uses raylib's default font until a .ttf is added to Assets
 class ModuleFonts : public Module
 {
 public:
-
-	ModuleFonts();
-
-	// Destructor
+	ModuleFonts(Application* app, bool start_enabled = true);
 	virtual ~ModuleFonts();
 
-	// Called before render is available
-	bool Awake();
+	bool Init() override;
+	bool CleanUp() override;
 
-	// Called before quitting
-	bool CleanUp();
+	// Draw text in screen space with the UI font
+	void DrawText(const char* text, int x, int y, int size, Color color) const;
+	// Same, centred horizontally on x
+	void DrawTextCentered(const char* text, int x, int y, int size, Color color) const;
+	int MeasureText(const char* text, int size) const;
 
-    Font GetFont() const;
-    int GetFontHeight(Font font) const;
-	bool GetTextSize(const char* text, int& width, int& height, int spacing = 0) const;
+	Font GetFont() const;
 
 private:
-
-    Font font;
+	Font font;
+	// Only unload a font we loaded ourselves, never the default one
+	bool custom_font;
 };
-
-
-#endif // __MODULEFONTS_H__

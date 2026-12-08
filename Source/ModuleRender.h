@@ -2,26 +2,31 @@
 #include "Module.h"
 #include "Globals.h"
 
-#include <limits.h>
-
+// Frame order:
+//   PreUpdate:  BeginDrawing + clear + BeginMode2D(camera)
+//   Update / PostUpdate of every module: world space drawing, moved by the camera
+//   PostUpdate: EndMode2D, then DrawUI() of every module (screen space), EndDrawing
 class ModuleRender : public Module
 {
 public:
 	ModuleRender(Application* app, bool start_enabled = true);
 	~ModuleRender();
 
-	bool Init();
-	update_status PreUpdate();
-	update_status Update();
-	update_status PostUpdate();
-	bool CleanUp();
+	bool Init() override;
+	update_status PreUpdate() override;
+	update_status PostUpdate() override;
+	bool CleanUp() override;
 
-    void SetBackgroundColor(Color color);
-	bool Draw(Texture2D texture, int x, int y, const Rectangle* section = NULL, double angle = 0, int pivot_x = 0, int pivot_y = 0) const;
-    bool DrawText(const char* text, int x, int y, Font font, int spacing, Color tint) const;
+	void SetBackgroundColor(Color color);
+
+	// Centre the view on a world position, in pixels
+	void CenterCamera(Vector2 world_position);
+
+	// Draw a texture in world space centred on (x, y), rotated around its centre (degrees)
+	void DrawCentered(Texture2D texture, float x, float y, float angle = 0.0f, Color tint = WHITE) const;
 
 public:
 
 	Color background;
-    Rectangle camera;
+	Camera2D camera;
 };

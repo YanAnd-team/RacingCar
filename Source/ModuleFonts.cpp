@@ -1,61 +1,72 @@
+#include "Globals.h"
 #include "Application.h"
-#include "ModuleRender.h"
 #include "ModuleFonts.h"
 
-#include "Defs.h"
-#include "Log.h"
+// Change this to a .ttf in Assets to use a custom font
+#define UI_FONT_PATH ""
+#define UI_FONT_SIZE 48
 
-ModuleFonts::ModuleFonts() : Module()
+// Spacing between letters, relative to the font size
+#define UI_FONT_SPACING 0.1f
+
+ModuleFonts::ModuleFonts(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
+	font = Font{ 0 };
+	custom_font = false;
 }
 
-// Destructor
 ModuleFonts::~ModuleFonts()
-{}
-
-// Called after window is available
-bool ModuleFonts::Awake()
 {
-	bool ret = true;
-
-    LOG("Init default font");
-
-	const char* path = "fonts/open_sans/OpenSans-Regular.ttf";
-	int size = 36;
-
-    font = LoadFontEx(path, size, NULL, 0);
-
-	return ret;
 }
 
-// Called before quitting
-bool ModuleFonts::CleanUp()
+// Needs the window: add this module after ModuleWindow
+bool ModuleFonts::Init()
 {
-	LOG("Freeing font");
+	LOG("Init UI font");
 
-    UnloadFont(font);
+	if (UI_FONT_PATH[0] != '\0' && FileExists(UI_FONT_PATH))
+	{
+		font = LoadFontEx(UI_FONT_PATH, UI_FONT_SIZE, NULL, 0);
+		custom_font = true;
+	}
+	else
+	{
+		font = GetFontDefault();
+		custom_font = false;
+	}
 
 	return true;
 }
 
+bool ModuleFonts::CleanUp()
+{
+	LOG("Freeing UI font");
+
+	if (custom_font)
+		UnloadFont(font);
+
+	font = Font{ 0 };
+	custom_font = false;
+
+	return true;
+}
+
+void ModuleFonts::DrawText(const char* text, int x, int y, int size, Color color) const
+{
+	DrawTextEx(font, text, Vector2{ (float)x, (float)y }, (float)size, size * UI_FONT_SPACING, color);
+}
+
+void ModuleFonts::DrawTextCentered(const char* text, int x, int y, int size, Color color) const
+{
+	DrawText(text, x - MeasureText(text, size) / 2, y, size, color);
+}
+
+int ModuleFonts::MeasureText(const char* text, int size) const
+{
+	return (int)MeasureTextEx(font, text, (float)size, size * UI_FONT_SPACING).x;
+}
+
 Font ModuleFonts::GetFont() const
 {
-    return font;
+	return font;
 }
-
-// calculate the height of a font type
-int ModuleFonts::GetFontHeight(Font font) const
-{
-    return font.baseSize;
-}
-
-// calculate size of a text
-bool ModuleFonts::GetTextSize(const char* text, int& width, int& height, int spacing) const
-{
-	bool ret = false;
-
-    MeasureTextEx(font, text, font.baseSize, spacing);
-
-	return ret;
-}
-

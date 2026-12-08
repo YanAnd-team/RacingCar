@@ -4,6 +4,11 @@
 
 ModuleWindow::ModuleWindow(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
+	width = SCREEN_WIDTH;
+	height = SCREEN_HEIGHT;
+
+	for (int i = 0; i < WINDOW_EVENT_COUNT; ++i)
+		windowEvents[i] = false;
 }
 
 // Destructor
@@ -37,7 +42,7 @@ bool ModuleWindow::Init()
     LOG("Init raylib window");
 
     SetConfigFlags(flags);
-	InitWindow(width, height, TITLE);
+	InitWindow(width, height, WINDOW_TITLE);
 
 	return ret;
 }

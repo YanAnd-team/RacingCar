@@ -4,8 +4,6 @@
 
 #include "raylib.h"
 
-#define MAX_FX_SOUNDS   64
-
 ModuleAudio::ModuleAudio(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	fx_count = 0;
@@ -29,6 +27,15 @@ bool ModuleAudio::Init()
 	return ret;
 }
 
+// Music streams must be fed every frame
+update_status ModuleAudio::Update()
+{
+	if (IsMusicReady(music))
+		UpdateMusicStream(music);
+
+	return UPDATE_CONTINUE;
+}
+
 // Called before quitting
 bool ModuleAudio::CleanUp()
 {
@@ -39,12 +46,14 @@ bool ModuleAudio::CleanUp()
 	{
 		UnloadSound(fx[i]);
 	}
+	fx_count = 0;
 
     // Unload music
 	if (IsMusicReady(music))
 	{
 		StopMusicStream(music);
 		UnloadMusicStream(music);
+		music = Music{ 0 };
 	}
 
     CloseAudioDevice();
@@ -60,10 +69,22 @@ bool ModuleAudio::PlayMusic(const char* path, float fade_time)
 
 	bool ret = true;
 	
-    StopMusicStream(music);
-    music = LoadMusicStream(path);
-    
-    PlayMusicStream(music);
+	// Free the previous music before loading the new one
+	if (IsMusicReady(music))
+	{
+		StopMusicStream(music);
+		UnloadMusicStream(music);
+	}
+
+	music = LoadMusicStream(path);
+
+	if (!IsMusicReady(music))
+	{
+		LOG("Cannot load music: %s", path);
+		return false;
+	}
+
+	PlayMusicStream(music);
 
 	LOG("Successfully playing %s", path);
 
@@ -76,7 +97,14 @@ unsigned int ModuleAudio::LoadFx(const char* path)
 	if(IsEnabled() == false)
 		return 0;
 
-	unsigned int ret = 0;
+	// An invalid id: PlayFx ignores it
+	unsigned int ret = MAX_SOUNDS;
+
+	if (fx_count >= MAX_SOUNDS)
+	{
+		LOG("Cannot load sound %s: MAX_SOUNDS reached", path);
+		return ret;
+	}
 
 	Sound sound = LoadSound(path);
 
@@ -86,8 +114,9 @@ unsigned int ModuleAudio::LoadFx(const char* path)
 	}
 	else
 	{
-        fx[fx_count++] = sound;
+		// The id is the index in fx[]
 		ret = fx_count;
+		fx[fx_count++] = sound;
 	}
 
 	return ret;
@@ -103,7 +132,11 @@ bool ModuleAudio::PlayFx(unsigned int id, int repeat)
 
 	bool ret = false;
 
-	if(id < fx_count) PlaySound(fx[id]);
+	if (id < fx_count)
+	{
+		PlaySound(fx[id]);
+		ret = true;
+	}
 
 	return ret;
 }

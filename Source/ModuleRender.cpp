@@ -6,48 +6,50 @@
 
 ModuleRender::ModuleRender(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
-    background = RAYWHITE;
+	background = RAYWHITE;
+
+	// Identity camera: world pixels == screen pixels until someone moves it
+	camera = Camera2D{ 0 };
+	camera.zoom = 1.0f;
 }
 
 // Destructor
 ModuleRender::~ModuleRender()
-{}
+{
+}
 
 // Called before render is available
 bool ModuleRender::Init()
 {
 	LOG("Creating Renderer context");
-	bool ret = true;
 
-	return ret;
+	// The target of the camera appears at the centre of the screen
+	camera.offset = Vector2{ SCREEN_WIDTH / 2.0f, SCREEN_HEIGHT / 2.0f };
+	camera.target = camera.offset;
+
+	return true;
 }
 
-// PreUpdate: clear buffer
+// Render is the last module: its PreUpdate runs before any other Update draws
 update_status ModuleRender::PreUpdate()
 {
-	return UPDATE_CONTINUE;
-}
+	BeginDrawing();
+	ClearBackground(background);
 
-// Update: debug camera
-update_status ModuleRender::Update()
-{
-    ClearBackground(background);
-
-    // NOTE: This function setups render batching system for
-    // maximum performance, all consecutive Draw() calls are
-    // not processed until EndDrawing() is called
-    BeginDrawing();
+	// Everything drawn from now on is in world space
+	BeginMode2D(camera);
 
 	return UPDATE_CONTINUE;
 }
 
-// PostUpdate present buffer to screen
+// PostUpdate: screen space UI on top of the world, then present the frame
 update_status ModuleRender::PostUpdate()
 {
-    // Draw everything in our batch!
-    DrawFPS(10, 10);
+	EndMode2D();
 
-    EndDrawing();
+	App->DrawUI();
+
+	EndDrawing();
 
 	return UPDATE_CONTINUE;
 }
@@ -63,35 +65,16 @@ void ModuleRender::SetBackgroundColor(Color color)
 	background = color;
 }
 
-// Draw to screen
-bool ModuleRender::Draw(Texture2D texture, int x, int y, const Rectangle* section, double angle, int pivot_x, int pivot_y) const
+void ModuleRender::CenterCamera(Vector2 world_position)
 {
-	bool ret = true;
-
-	float scale = 1.0f;
-    Vector2 position = { (float)x, (float)y };
-    Rectangle rect = { 0.f, 0.f, (float)texture.width, (float)texture.height };
-
-    if (section != NULL) rect = *section;
-
-    position.x = (float)(x-pivot_x) * scale + camera.x;
-    position.y = (float)(y-pivot_y) * scale + camera.y;
-
-	rect.width *= scale;
-	rect.height *= scale;
-
-    DrawTextureRec(texture, rect, position, WHITE);
-
-	return ret;
+	camera.target = world_position;
 }
 
-bool ModuleRender::DrawText(const char * text, int x, int y, Font font, int spacing, Color tint) const
+void ModuleRender::DrawCentered(Texture2D texture, float x, float y, float angle, Color tint) const
 {
-    bool ret = true;
+	Rectangle source = { 0.0f, 0.0f, (float)texture.width, (float)texture.height };
+	Rectangle dest = { x, y, (float)texture.width, (float)texture.height };
+	Vector2 origin = { texture.width / 2.0f, texture.height / 2.0f };
 
-    Vector2 position = { (float)x, (float)y };
-
-    DrawTextEx(font, text, position, (float)font.baseSize, (float)spacing, tint);
-
-    return ret;
+	DrawTexturePro(texture, source, dest, origin, angle, tint);
 }

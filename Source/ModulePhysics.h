@@ -15,8 +15,14 @@
 // We only need it for the normal force: N = m * g
 #define GRAVITY_Z 9.8f
 
-// Fixed time step of world->Step()
+// Fixed time step of world->Step(). Application calls FixedUpdate() as many times as needed
 #define PHYSICS_DT (1.0f / 60.0f)
+
+// Longest frame the simulation tries to catch up with, in seconds
+#define PHYSICS_MAX_FRAME_TIME 0.25f
+
+#define PHYSICS_VELOCITY_ITERATIONS 8
+#define PHYSICS_POSITION_ITERATIONS 3
 
 // Units: Box2D works in meters (float), raylib draws in pixels (int)
 #define PIXELS_PER_METER 50.0f // if touched change METER_PER_PIXEL too
@@ -50,10 +56,17 @@ public:
 	ModulePhysics(Application* app, bool start_enabled = true);
 	~ModulePhysics();
 
-	bool Start();
-	update_status PreUpdate();
-	update_status PostUpdate();
-	bool CleanUp();
+	bool Start() override;
+	update_status FixedUpdate(float dt) override;
+	update_status PostUpdate() override;
+	void DrawUI() override;
+	bool CleanUp() override;
+
+	// F1: draw every shape and drag dynamic bodies with the mouse
+	bool IsDebug() const
+	{
+		return debug;
+	}
 
 	// TODO 6: Collision filter. category: what the body is. mask: what it collides with. group: overrides both
 	PhysBody* CreateCircle(int x, int y, int radius, float density = 1.0f, uint16 category = 0x0001, uint16 mask = 0xFFFF, int16 group = 0);
@@ -67,6 +80,11 @@ public:
 	void ApplyFriction(PhysBody* pbody, b2Vec2 applied_force);
 
 	void BeginContact(b2Contact* contact) override;
+
+private:
+
+	void DrawDebugShapes() const;
+	void UpdateMouseJoint();
 
 public:
 

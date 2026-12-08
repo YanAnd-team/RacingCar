@@ -7,7 +7,8 @@ ModulePlayer::ModulePlayer(Application* app, bool start_enabled) : Module(app, s
 }
 
 ModulePlayer::~ModulePlayer()
-{}
+{
+}
 
 // Load assets
 bool ModulePlayer::Start()
@@ -20,15 +21,17 @@ bool ModulePlayer::Start()
 bool ModulePlayer::CleanUp()
 {
 	LOG("Unloading player");
-
 	return true;
 }
 
-// Update: draw background
-update_status ModulePlayer::Update()
+// Physics: apply forces here, once per physics step
+update_status ModulePlayer::FixedUpdate(float dt)
 {
 	return UPDATE_CONTINUE;
 }
 
-
-
+// Input that is not physics and drawing (world space)
+update_status ModulePlayer::Update()
+{
+	return UPDATE_CONTINUE;
+}
