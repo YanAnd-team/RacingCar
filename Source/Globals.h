@@ -39,3 +39,8 @@ enum update_status
 #define WIN_FULLSCREEN_DESKTOP false
 #define VSYNC				true
 #define WINDOW_TITLE "Racing Car"
+
+// Race rules
+#define NUM_LAPS 3
+#define NUM_AI_CARS 3
+#define NUM_CARS (NUM_AI_CARS + 1) // the player is car 0
