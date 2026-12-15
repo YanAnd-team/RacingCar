@@ -14,6 +14,9 @@ struct AIDriver
 	float stuck_timer;   // time almost stopped
 	float reverse_timer; // time left going backwards to get out
 	int stuck_count;     // if it gets stuck too many times we respawn it
+
+	float skill;         // throttle on the straights (0..1)
+	float nitro_wait;    // time until it can use nitro again
 };
 
 // Opponents. They use the same Car as the player, only the controls come from here

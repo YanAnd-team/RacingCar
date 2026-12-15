@@ -23,10 +23,13 @@
 #define STUCK_TIME 1.0f
 #define REVERSE_TIME 0.8f
 
+// Each AI car drives a bit different
+static const float ai_skills[NUM_AI_CARS] = { 0.96f, 0.93f, 0.90f };
+
 ModuleAI::ModuleAI(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	for (int i = 0; i < NUM_AI_CARS; ++i)
-		drivers[i] = AIDriver{ 0, 0.0f, 0.0f, 0.0f, 0.0f, 0 };
+		drivers[i] = AIDriver{ 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 1.0f, 0.0f };
 }
 
 ModuleAI::~ModuleAI()
@@ -77,6 +80,8 @@ void ModuleAI::PrepareRace(int player_model)
 		d.stuck_timer = 0.0f;
 		d.reverse_timer = 0.0f;
 		d.stuck_count = 0;
+		d.skill = ai_skills[i];
+		d.nitro_wait = (float)GetRandomValue(3, 8);
 		NewOffset(d);
 	}
 }
@@ -163,11 +168,19 @@ void ModuleAI::Drive(int index, float dt)
 
 	float speed = car.GetForwardSpeed();
 
-	car.throttle = 1.0f;
+	car.throttle = d.skill;
 	if (fabsf(angle) > 1.0f && speed > 5.0f)
 		car.brake = true; // looking the wrong way: brake
 	else if (dist < CORNER_DISTANCE && turn > SHARP_TURN && speed > CORNER_SPEED)
 		car.throttle = 0.0f; // corner coming: lift
+
+	// Nitro on long straights
+	d.nitro_wait -= dt;
+	if (App->scene_intro->IsRacing() && car.nitro_charges > 0 && d.nitro_wait <= 0.0f && fabsf(angle) < 0.1f && dist > 800.0f)
+	{
+		car.StartNitro();
+		d.nitro_wait = (float)GetRandomValue(4, 10);
+	}
 
 	// Stuck against a wall or another car: go backwards for a moment
 	if (d.reverse_timer > 0.0f)
