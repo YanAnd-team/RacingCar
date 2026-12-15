@@ -8,6 +8,7 @@ ModuleAudio::ModuleAudio(Application* app, bool start_enabled) : Module(app, sta
 {
 	fx_count = 0;
 	music = Music{ 0 };
+	loop_count = 0;
 }
 
 // Destructor
@@ -31,7 +32,13 @@ bool ModuleAudio::Init()
 update_status ModuleAudio::Update()
 {
 	if (IsMusicReady(music))
-		UpdateMusicStream(music);
+		UpdateMusicStream(music);	
+	// The loops are streams too: feed them
+	for (unsigned int i = 0; i < loop_count; i++)
+	{
+		if (IsMusicStreamPlaying(loops[i]))
+			UpdateMusicStream(loops[i]);
+	}
 
 	return UPDATE_CONTINUE;
 }
@@ -47,7 +54,13 @@ bool ModuleAudio::CleanUp()
 		UnloadSound(fx[i]);
 	}
 	fx_count = 0;
-
+	// Unload loops
+	for (unsigned int i = 0; i < loop_count; i++)
+	{
+		StopMusicStream(loops[i]);
+		UnloadMusicStream(loops[i]);
+	}
+	loop_count = 0;
     // Unload music
 	if (IsMusicReady(music))
 	{
@@ -139,4 +152,55 @@ bool ModuleAudio::PlayFx(unsigned int id, int repeat)
 	}
 
 	return ret;
+}// Same idea as LoadFx: the id is the index in loops[] (MAX_LOOPS = invalid)
+unsigned int ModuleAudio::LoadLoop(const char* path)
+{
+	if (IsEnabled() == false)
+		return MAX_LOOPS;
+
+	unsigned int ret = MAX_LOOPS;
+
+	if (loop_count >= MAX_LOOPS)
+	{
+		LOG("Cannot load loop %s: MAX_LOOPS reached", path);
+		return ret;
+	}
+
+	Music loop = LoadMusicStream(path);
+
+	if (!IsMusicReady(loop))
+	{
+		LOG("Cannot load loop: %s", path);
+		UnloadMusicStream(loop);
+	}
+	else
+	{
+		loop.looping = true;
+		ret = loop_count;
+		loops[loop_count++] = loop;
+	}
+
+	return ret;
+}void ModuleAudio::PlayLoop(unsigned int id)
+{
+	if (id < loop_count && !IsMusicStreamPlaying(loops[id]))
+		PlayMusicStream(loops[id]);
+}
+
+void ModuleAudio::StopLoop(unsigned int id)
+{
+	if (id < loop_count)
+		StopMusicStream(loops[id]);
+}
+
+void ModuleAudio::SetLoopVolume(unsigned int id, float volume)
+{
+	if (id < loop_count)
+		SetMusicVolume(loops[id], volume);
+}
+
+void ModuleAudio::SetLoopPitch(unsigned int id, float pitch)
+{
+	if (id < loop_count)
+		SetMusicPitch(loops[id], pitch);
 }

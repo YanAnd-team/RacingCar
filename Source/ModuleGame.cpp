@@ -5,7 +5,7 @@
 #include "ModuleAudio.h"
 #include "ModuleFonts.h"
 #include "ModulePhysics.h"
-
+#include "ModulePlayer.h"
 #include <math.h>
 
 // Seconds of "3, 2, 1" before GO
@@ -16,13 +16,42 @@
 
 #define GRID_CELL 100
 #define GRID_HALF_SIZE 2000
+// Seconds the best lap flashes when it is a new record
+#define BEST_FLASH_TIME 1.5
+// 75.432 -> "01:15.432". Negative = no time yet
+static const char* TimeText(double seconds)
+{
+	if (seconds < 0.0)
+		return "--:--.---";
 
+	int minutes = (int)(seconds / 60.0);
+	double rest = seconds - minutes * 60.0;
+	return TextFormat("%02d:%06.3f", minutes, rest);
+}
+
+// Names for the HUD: 1 -> "1st", 2 -> "2nd"...
+static const char* PositionText(int position)
+{
+	if (position == 1) return "1st";
+	if (position == 2) return "2nd";
+	if (position == 3) return "3rd";
+	if (position >= 4) return TextFormat("%dth", position);
+	return "-";
+}
 ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	state = GameState::TITLE;
+	selected_model = 0;
 	final_time = 0.0;
 	countdown_last_beep = -1;
 	countdown_fx = 0;
+	go_fx = 0;	
+	lap_fx = 0;
+	pickup_fx = 0;
+	boost_fx = 0;
+	last_laps_done = 0;
+	skidmark_count = 0;
+	skidmark_next = 0;
 }
 
 ModuleGame::~ModuleGame()
@@ -35,10 +64,18 @@ bool ModuleGame::Start()
 	LOG("Loading game assets");
 
 	App->renderer->SetBackgroundColor(Color{ 40, 120, 60, 255 });
-
-	// Placeholder sound until we choose the real ones
-	countdown_fx = App->audio->LoadFx("Assets/bonus.wav");
-
+	// Load the sprites of the 6 cars
+	for (int i = 0; i < NUM_CAR_MODELS; ++i)
+		car_textures[i] = LoadTexture(car_models[i].texture_path);
+	// Icon of the lap counter in the HUD
+	lap_icon = LoadTexture("Assets/GUI/lap_icon.png");
+	// Countdown sounds: a beep for 3, 2, 1 and another one for GO
+	countdown_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_beep.wav");
+	go_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_go.wav");
+	// Lap sound, nitro pickup and boost (pickup and boost will play once #30 and #31 exist)
+	lap_fx = App->audio->LoadFx("Assets/Audio/Fx/lap_complete.wav");
+	pickup_fx = App->audio->LoadFx("Assets/Audio/Fx/nitro_pickup.wav");
+	boost_fx = App->audio->LoadFx("Assets/Audio/Fx/turbo.wav");
 	ChangeState(GameState::TITLE);
 
 	return true;
@@ -48,7 +85,9 @@ bool ModuleGame::Start()
 bool ModuleGame::CleanUp()
 {
 	LOG("Unloading game");
-
+	for (int i = 0; i < NUM_CAR_MODELS; ++i)
+		UnloadTexture(car_textures[i]);
+	UnloadTexture(lap_icon);
 	// Sounds are owned and unloaded by ModuleAudio
 
 	return true;
@@ -63,7 +102,12 @@ update_status ModuleGame::Update()
 	case GameState::RACE:      UpdateRace();      break;
 	case GameState::RESULTS:   UpdateResults();   break;
 	}
-
+	// Tyre marks, drawn before the cars so they are under them
+	for (int i = 0; i < skidmark_count; ++i)
+	{
+		const Skidmark& s = skidmarks[i];
+		DrawRectanglePro(Rectangle{ s.x, s.y, 5.0f, 4.0f }, Vector2{ 2.5f, 2.0f }, s.angle, Fade(BLACK, 0.4f));
+	}
 	// World space drawing (inside the camera)
 	DrawWorldGrid();
 
@@ -102,8 +146,21 @@ void ModuleGame::ChangeState(GameState new_state)
 
 	switch (state)
 	{
+	case GameState::TITLE:
+		// Car back to the start grid, and the menu music
+		App->player->PrepareRace(selected_model);
+		App->audio->PlayMusic("Assets/Audio/Music/menu_theme.mp3");
+		break;
+
 	case GameState::COUNTDOWN:
 		countdown_last_beep = -1;
+		last_laps_done = 0;
+		// Old marks are not from this race
+		skidmark_count = 0;
+		skidmark_next = 0;
+		App->player->PrepareRace(selected_model);
+		// Music of the race, starts while the countdown runs (same as the reference project)
+		App->audio->PlayMusic("Assets/Audio/Music/race_theme.mp3");
 		break;
 
 	case GameState::RACE:
@@ -112,17 +169,50 @@ void ModuleGame::ChangeState(GameState new_state)
 
 	case GameState::RESULTS:
 		final_time = race_timer.ReadSec();
+		// Won the race = victory music, otherwise back to the menu music
+		if (App->player->car.position == 1)
+			App->audio->PlayMusic("Assets/Audio/Music/victory_theme.mp3");
+		else
+			App->audio->PlayMusic("Assets/Audio/Music/menu_theme.mp3");
 		break;
 
 	default:
 		break;
 	}
 }
+void ModuleGame::AddSkidmark(float x, float y, float angle)
+{
+	// Circular buffer: when it's full we write over the oldest mark
+	skidmarks[skidmark_next] = Skidmark{ x, y, angle };
+	skidmark_next = (skidmark_next + 1) % MAX_SKIDMARKS;
+	if (skidmark_count < MAX_SKIDMARKS)
+		skidmark_count++;
+}
 
 // States --------------------------------------------------------------
 
 void ModuleGame::UpdateTitle()
 {
+	// Choose the car with the same keys as the steering
+	bool changed = false;
+	if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT))
+	{
+		selected_model = (selected_model + NUM_CAR_MODELS - 1) % NUM_CAR_MODELS;
+		changed = true;
+	}
+	if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT))
+	{
+		selected_model = (selected_model + 1) % NUM_CAR_MODELS;
+		changed = true;
+	}
+
+	if (changed)
+	{
+		App->audio->PlayFx(countdown_fx);
+		// Put the chosen car on the start grid (TODO: the AI takes the other models, #24)
+		App->player->PrepareRace(selected_model);
+	}
+
 	if (IsKeyPressed(KEY_ENTER))
 		ChangeState(GameState::COUNTDOWN);
 }
@@ -132,19 +222,29 @@ void ModuleGame::UpdateCountdown()
 	double elapsed = state_timer.ReadSec();
 
 	// 3, 2, 1 and then 0 = GO
+		// 3, 2, 1 and then 0 = GO
 	int number = COUNTDOWN_SECONDS - (int)elapsed;
-	if (number != countdown_last_beep)
+	// only 3, 2 and 1 beep, GO has its own sound
+	if (number != countdown_last_beep && number > 0)
 	{
 		countdown_last_beep = number;
 		App->audio->PlayFx(countdown_fx);
 	}
 
 	if (elapsed >= COUNTDOWN_SECONDS)
+	{
+		App->audio->PlayFx(go_fx);
 		ChangeState(GameState::RACE);
+	}
 }
 
 void ModuleGame::UpdateRace()
 {
+	// Player finished a lap: lap sound (the lap itself is counted by #19)
+	int laps = App->player->car.laps_done;
+	if (laps > last_laps_done)
+		App->audio->PlayFx(lap_fx);
+	last_laps_done = laps;
 	// TEMPORARY: no laps yet, ENTER ends the race
 	if (IsKeyPressed(KEY_ENTER))
 		ChangeState(GameState::RESULTS);
@@ -162,13 +262,28 @@ void ModuleGame::DrawTitle() const
 {
 	const int cx = SCREEN_WIDTH / 2;
 
-	DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.5f));
-	App->fonts->DrawTextCentered(WINDOW_TITLE, cx, SCREEN_HEIGHT / 3, 80, WHITE);
-	App->fonts->DrawTextCentered("Press ENTER to start", cx, SCREEN_HEIGHT / 2 + 40, 30, LIGHTGRAY);
+	DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.6f));
+	App->fonts->DrawTextCentered(WINDOW_TITLE, cx, 60, 80, YELLOW);
+
+	// The selected car, big and turning a bit
+	float angle = sinf((float)state_timer.ReadSec() * 1.5f) * 12.0f;
+	Texture2D texture = car_textures[selected_model];
+	float scale = 4.0f;
+	DrawTexturePro(texture, Rectangle{ 0.0f, 0.0f, (float)texture.width, (float)texture.height },
+		Rectangle{ (float)cx, 320.0f, texture.width * scale, texture.height * scale },
+		Vector2{ texture.width * scale / 2.0f, texture.height * scale / 2.0f }, angle, WHITE);
+	// Name of the car between arrows
+	App->fonts->DrawTextCentered(TextFormat("<  %s  >", car_models[selected_model].name), cx, 452, 32, WHITE);
+	App->fonts->DrawTextCentered("A / D or LEFT / RIGHT to choose your car", cx, 500, 20, LIGHTGRAY);
+
+	// Blink so the player sees it
+	if ((int)(state_timer.ReadSec() * 2.0) % 2 == 0)
+		App->fonts->DrawTextCentered("PRESS ENTER TO RACE", cx, 548, 32, ORANGE);
 }
 
 void ModuleGame::DrawCountdown() const
 {
+	DrawHUD();
 	int number = COUNTDOWN_SECONDS - (int)state_timer.ReadSec();
 	if (number < 1)
 		number = 1;
@@ -178,10 +293,10 @@ void ModuleGame::DrawCountdown() const
 
 void ModuleGame::DrawRace() const
 {
+	DrawHUD();
 	if (state_timer.ReadSec() < GO_DISPLAY_TIME)
 		App->fonts->DrawTextCentered("GO!", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 3, 140, GREEN);
 
-	App->fonts->DrawText(TextFormat("TIME  %.3f", race_timer.ReadSec()), SCREEN_WIDTH - 260, 20, 30, WHITE);
 	App->fonts->DrawText("ENTER: finish (temporary)", 20, SCREEN_HEIGHT - 40, 20, LIGHTGRAY);
 }
 
@@ -193,6 +308,69 @@ void ModuleGame::DrawResults() const
 	App->fonts->DrawTextCentered("FINISH", cx, SCREEN_HEIGHT / 3, 80, WHITE);
 	App->fonts->DrawTextCentered(TextFormat("Time  %.3f s", final_time), cx, SCREEN_HEIGHT / 2, 40, YELLOW);
 	App->fonts->DrawTextCentered("Press ENTER to go back", cx, SCREEN_HEIGHT / 2 + 80, 30, LIGHTGRAY);
+}
+void ModuleGame::DrawHUD() const
+{
+	Car* player = &App->player->car;
+
+	// Top left: lap icon and lap counter
+	DrawTexturePro(lap_icon, Rectangle{ 0.0f, 0.0f, (float)lap_icon.width, (float)lap_icon.height },
+		Rectangle{ 16.0f, 14.0f, lap_icon.width * 2.0f, lap_icon.height * 2.0f }, Vector2{ 0.0f, 0.0f }, 0.0f, WHITE);
+
+	int lap = player->laps_done + 1;
+	if (lap > NUM_LAPS)
+		lap = NUM_LAPS;
+	App->fonts->DrawText(TextFormat("LAP %d/%d", lap, NUM_LAPS), 64, 20, 32, WHITE);
+
+	// Position in the race
+	App->fonts->DrawText("POS", 16, 72, 16, LIGHTGRAY);
+	App->fonts->DrawText(PositionText(player->position), 72, 64, 48, YELLOW);
+	// Top right: race time, time of this lap and best lap
+	double race_time = 0.0;
+	if (state == GameState::RACE)
+		race_time = race_timer.ReadSec();
+	double lap_time = race_time - player->lap_start_time;
+	if (player->finished)
+		lap_time = 0.0;
+
+	// Best lap of this race: the fastest of the laps done so far
+	double best_lap = -1.0;
+	for (int i = 0; i < player->laps_done; ++i)
+	{
+		if (best_lap < 0.0 || player->lap_times[i] < best_lap)
+			best_lap = player->lap_times[i];
+	}
+	
+	const char* time_text = TextFormat("TIME  %s", TimeText(race_time));
+	App->fonts->DrawText(time_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(time_text, 32), 20, 32, WHITE);
+
+	const char* lap_text = TextFormat("LAP   %s", TimeText(lap_time));
+	App->fonts->DrawText(lap_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(lap_text, 16), 64, 16, WHITE);
+
+	// The last lap was faster than all the ones before: flash the best time
+	Color best_color = YELLOW;
+	if (player->laps_done > 0 && race_time - player->lap_start_time < BEST_FLASH_TIME)
+	{
+		bool new_best = true;
+		double last_lap = player->lap_times[player->laps_done - 1];
+		for (int i = 0; i < player->laps_done - 1; ++i)
+		{
+			if (player->lap_times[i] < last_lap)
+				new_best = false;
+		}
+		if (new_best && ((int)((race_time - player->lap_start_time) * 8.0) % 2 == 0))
+			best_color = ORANGE;
+	}
+
+	const char* best_text = TextFormat("BEST  %s", TimeText(best_lap));
+	App->fonts->DrawText(best_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(best_text, 16), 88, 16, best_color);
+
+	// Every lap done so far
+	for (int i = 0; i < player->laps_done && i < NUM_LAPS; ++i)
+	{
+		const char* lap_row = TextFormat("L%d  %s", i + 1, TimeText(player->lap_times[i]));
+		App->fonts->DrawText(lap_row, SCREEN_WIDTH - 16 - App->fonts->MeasureText(lap_row, 16), 120 + i * 24, 16, LIGHTGRAY);
+	}
 }
 
 void ModuleGame::DrawWorldGrid() const
