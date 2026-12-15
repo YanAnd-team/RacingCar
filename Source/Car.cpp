@@ -171,6 +171,24 @@ if (forward_speed < 0.0f)
 float wanted = steer * MAX_TURN_RATE * turn;
 float angular_impulse = b->GetInertia() * (wanted - b->GetAngularVelocity()) * STEER_RESPONSE;
 b->ApplyAngularImpulse(angular_impulse, true);
+// 6. Marks of the rear tyres when drifting (not every step, it would be too many)
+if (skidding)
+{
+	skid_counter++;
+	if (skid_counter % 3 == 0)
+	{
+		const CarModel& m = car_models[model];
+		Vector2 pos = GetPositionPixels();
+		float angle = GetAngle() * RADTODEG;
+		for (int side = -1; side <= 1; side += 2)
+		{
+			// back - forward * (half height - 12) + right * (half width - 2) * side
+			float wx = pos.x - forward.x * (m.height / 2 - 12) + right.x * (m.width / 2 - 2) * side;
+			float wy = pos.y - forward.y * (m.height / 2 - 12) + right.y * (m.width / 2 - 2) * side;
+			App->scene_intro->AddSkidmark(wx, wy, angle);
+		}
+	}
+}
 }
 void Car::Draw() const
 {
