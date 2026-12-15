@@ -46,7 +46,6 @@ private:
 	void DrawCountdown() const;
 	void DrawRace() const;
 	void DrawResults() const;
-	void DrawResults() const;
 	void DrawHUD() const;
 	// Placeholder until the track exists: shows that the camera works
 	void DrawWorldGrid() const;
@@ -67,7 +66,6 @@ private:
 	// Icon of the lap counter in the HUD
 	Texture2D lap_icon;
 
-	uint32 countdown_fx;
 	uint32 countdown_fx;
 	// Sound of the GO at the end of the countdown
     uint32 go_fx;

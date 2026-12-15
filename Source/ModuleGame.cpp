@@ -40,6 +40,11 @@ bool ModuleGame::Start()
 	// Load the sprites of the 6 cars
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		car_textures[i] = LoadTexture(car_models[i].texture_path);
+	// Load the sprites of the 6 cars
+	for (int i = 0; i < NUM_CAR_MODELS; ++i)
+		car_textures[i] = LoadTexture(car_models[i].texture_path);
+	// Icon of the lap counter in the HUD
+	lap_icon = LoadTexture("Assets/GUI/lap_icon.png");
 	// Countdown sounds: a beep for 3, 2, 1 and another one for GO
 	countdown_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_beep.wav");
 	go_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_go.wav");
@@ -55,6 +60,9 @@ bool ModuleGame::CleanUp()
 	LOG("Unloading game");
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		UnloadTexture(car_textures[i]);
+	for (int i = 0; i < NUM_CAR_MODELS; ++i)
+		UnloadTexture(car_textures[i]);
+	UnloadTexture(lap_icon);
 	// Sounds are owned and unloaded by ModuleAudio
 
 	return true;
