@@ -284,6 +284,21 @@ void ModuleGame::DrawHUD() const
 	// Position in the race
 	App->fonts->DrawText("POS", 16, 72, 16, LIGHTGRAY);
 	App->fonts->DrawText(PositionText(player->position), 72, 64, 48, YELLOW);
+	// Top right: race time, time of this lap and best lap
+	double race_time = 0.0;
+	if (state == GameState::RACE)
+		race_time = race_timer.ReadSec();
+	double lap_time = race_time - player->lap_start_time;
+	if (player->finished)
+		lap_time = 0.0;
+
+	// Best lap of this race: the fastest of the laps done so far
+	double best_lap = -1.0;
+	for (int i = 0; i < player->laps_done; ++i)
+	{
+		if (best_lap < 0.0 || player->lap_times[i] < best_lap)
+			best_lap = player->lap_times[i];
+	}
 }
 
 void ModuleGame::DrawWorldGrid() const
