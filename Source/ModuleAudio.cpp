@@ -152,4 +152,33 @@ bool ModuleAudio::PlayFx(unsigned int id, int repeat)
 	}
 
 	return ret;
+}// Same idea as LoadFx: the id is the index in loops[] (MAX_LOOPS = invalid)
+unsigned int ModuleAudio::LoadLoop(const char* path)
+{
+	if (IsEnabled() == false)
+		return MAX_LOOPS;
+
+	unsigned int ret = MAX_LOOPS;
+
+	if (loop_count >= MAX_LOOPS)
+	{
+		LOG("Cannot load loop %s: MAX_LOOPS reached", path);
+		return ret;
+	}
+
+	Music loop = LoadMusicStream(path);
+
+	if (!IsMusicReady(loop))
+	{
+		LOG("Cannot load loop: %s", path);
+		UnloadMusicStream(loop);
+	}
+	else
+	{
+		loop.looping = true;
+		ret = loop_count;
+		loops[loop_count++] = loop;
+	}
+
+	return ret;
 }
