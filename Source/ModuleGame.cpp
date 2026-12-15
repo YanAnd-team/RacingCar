@@ -129,6 +129,22 @@ void ModuleGame::ChangeState(GameState new_state)
 
 void ModuleGame::UpdateTitle()
 {
+	// Choose the car with the same keys as the steering
+	bool changed = false;
+	if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT))
+	{
+		selected_model = (selected_model + NUM_CAR_MODELS - 1) % NUM_CAR_MODELS;
+		changed = true;
+	}
+	if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT))
+	{
+		selected_model = (selected_model + 1) % NUM_CAR_MODELS;
+		changed = true;
+	}
+
+	if (changed)
+		App->audio->PlayFx(countdown_fx);
+
 	if (IsKeyPressed(KEY_ENTER))
 		ChangeState(GameState::COUNTDOWN);
 }
