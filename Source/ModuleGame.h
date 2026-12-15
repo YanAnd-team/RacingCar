@@ -64,6 +64,6 @@ private:
 	int countdown_last_beep;
 
 	uint32 countdown_fx;
+	// Sound of the GO at the end of the countdown
+    uint32 go_fx;
 };
-// Sound of the GO at the end of the countdown
-uint32 go_fx;

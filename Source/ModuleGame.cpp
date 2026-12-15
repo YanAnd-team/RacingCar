@@ -39,8 +39,9 @@ bool ModuleGame::Start()
 	// Load the sprites of the 6 cars
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		car_textures[i] = LoadTexture(car_models[i].texture_path);
-	// Placeholder sound until we choose the real ones
-	countdown_fx = App->audio->LoadFx("Assets/bonus.wav");
+	// Countdown sounds: a beep for 3, 2, 1 and another one for GO
+	countdown_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_beep.wav");
+	go_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_go.wav");
 
 	ChangeState(GameState::TITLE);
 
