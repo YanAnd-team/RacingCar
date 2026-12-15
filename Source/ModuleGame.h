@@ -62,11 +62,18 @@ private:
 	double final_time;
 
 	// Last countdown number that played its sound: 3, 2, 1, 0 = GO
-	int countdown_last_beep;
+	int countdown_last_beep;	
+	// Laps the player had in the last frame, to notice a new lap
+	int last_laps_done;
 	// Icon of the lap counter in the HUD
 	Texture2D lap_icon;
 
 	uint32 countdown_fx;
 	// Sound of the GO at the end of the countdown
     uint32 go_fx;
+	// Sound when the player finishes a lap
+	uint32 lap_fx;
+	// Sounds of the nitro bottle and the boost (played when #30 and #31 exist)
+	uint32 pickup_fx;
+	uint32 boost_fx;
 };
