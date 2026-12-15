@@ -175,6 +175,14 @@ void ModuleGame::ChangeState(GameState new_state)
 		break;
 	}
 }
+void ModuleGame::AddSkidmark(float x, float y, float angle)
+{
+	// Circular buffer: when it's full we write over the oldest mark
+	skidmarks[skidmark_next] = Skidmark{ x, y, angle };
+	skidmark_next = (skidmark_next + 1) % MAX_SKIDMARKS;
+	if (skidmark_count < MAX_SKIDMARKS)
+		skidmark_count++;
+}
 
 // States --------------------------------------------------------------
 
