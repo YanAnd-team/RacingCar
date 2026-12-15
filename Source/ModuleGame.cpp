@@ -102,7 +102,12 @@ update_status ModuleGame::Update()
 	case GameState::RACE:      UpdateRace();      break;
 	case GameState::RESULTS:   UpdateResults();   break;
 	}
-
+	// Tyre marks, drawn before the cars so they are under them
+	for (int i = 0; i < skidmark_count; ++i)
+	{
+		const Skidmark& s = skidmarks[i];
+		DrawRectanglePro(Rectangle{ s.x, s.y, 5.0f, 4.0f }, Vector2{ 2.5f, 2.0f }, s.angle, Fade(BLACK, 0.4f));
+	}
 	// World space drawing (inside the camera)
 	DrawWorldGrid();
 
