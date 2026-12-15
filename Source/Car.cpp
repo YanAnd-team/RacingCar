@@ -10,6 +10,11 @@
 #define GRIP 22.0f
 // Sideways speed that leaves marks on the floor
 #define SKID_SPEED 1.5f
+// Engine and brakes
+#define ENGINE_ACCEL      8.0f  // forward acceleration with full throttle
+#define BRAKE_ACCEL       14.0f
+#define REVERSE_ACCEL     5.0f
+#define MAX_REVERSE_SPEED 3.0f  // m/s, top speed when going backwards
 const CarModel car_models[NUM_CAR_MODELS] = {
 	{ "RED LIGHTNING", "Assets/Sprites/Cars/car_red.png", 30, 56 },
 	{ "ROADSTER", "Assets/Sprites/Cars/car_roadster.png", 30, 56 },
