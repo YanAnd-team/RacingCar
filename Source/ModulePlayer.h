@@ -15,6 +15,8 @@ public:
 	update_status FixedUpdate(float dt) override;
 	update_status Update() override;
 	bool CleanUp() override;
+	// Puts the car on the start grid with the chosen model and clears the race data
+	void PrepareRace(int model);
 	// The player's car
 	Car car;
 
