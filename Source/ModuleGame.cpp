@@ -16,6 +16,8 @@
 
 #define GRID_CELL 100
 #define GRID_HALF_SIZE 2000
+// Seconds the best lap flashes when it is a new record
+#define BEST_FLASH_TIME 1.5
 // 75.432 -> "01:15.432". Negative = no time yet
 static const char* TimeText(double seconds)
 {
@@ -304,6 +306,24 @@ void ModuleGame::DrawHUD() const
 
 	const char* lap_text = TextFormat("LAP   %s", TimeText(lap_time));
 	App->fonts->DrawText(lap_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(lap_text, 16), 64, 16, WHITE);
+
+	// The last lap was faster than all the ones before: flash the best time
+	Color best_color = YELLOW;
+	if (player->laps_done > 0 && race_time - player->lap_start_time < BEST_FLASH_TIME)
+	{
+		bool new_best = true;
+		double last_lap = player->lap_times[player->laps_done - 1];
+		for (int i = 0; i < player->laps_done - 1; ++i)
+		{
+			if (player->lap_times[i] < last_lap)
+				new_best = false;
+		}
+		if (new_best && ((int)((race_time - player->lap_start_time) * 8.0) % 2 == 0))
+			best_color = ORANGE;
+	}
+
+	const char* best_text = TextFormat("BEST  %s", TimeText(best_lap));
+	App->fonts->DrawText(best_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(best_text, 16), 88, 16, best_color);
 }
 
 void ModuleGame::DrawWorldGrid() const
