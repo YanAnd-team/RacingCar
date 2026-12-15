@@ -2,6 +2,7 @@
 #include "Application.h"
 #include "ModulePlayer.h"
 #include "ModuleGame.h"
+#include "ModuleAudio.h"
 #include "ModuleRender.h"
 #include "ModulePhysics.h"
 
@@ -9,8 +10,17 @@
 // Camera: how far in front of the car it looks (seconds of movement) and how fast it follows
 #define CAMERA_LOOK_AHEAD 0.35f
 #define CAMERA_SPEED      6.0f
+// Hits slower than this (m/s) don't make noise
+#define IMPACT_MIN_SPEED 2.5f
+
+// Used for the pitch of the engine sound
+#define ENGINE_SOUND_MAX_SPEED 11.0f
 ModulePlayer::ModulePlayer(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
+	impact_fx = 0;
+	engine_loop = 0;
+	skid_loop = 0;
+	last_impact_time = 0.0;
 }
 
 ModulePlayer::~ModulePlayer()
