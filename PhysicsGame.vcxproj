@@ -192,6 +192,7 @@
     <ClInclude Include="Source\ModuleFonts.h" />
     <ClInclude Include="Source\TrackData.h" />
     <ClInclude Include="Source\ModulePlayer.h" />
+    <ClInclude Include="Source\ModuleAI.h" />
     <ClInclude Include="Source\ModuleGame.h" />
     <ClInclude Include="Source\Timer.h" />
   </ItemGroup>
@@ -206,6 +207,7 @@
     <ClCompile Include="Source\Car.cpp" />
     <ClCompile Include="Source\ModuleFonts.cpp" />
     <ClCompile Include="Source\ModulePlayer.cpp" />
+    <ClCompile Include="Source\ModuleAI.cpp" />
     <ClCompile Include="Source\ModuleGame.cpp" />
     <ClCompile Include="Source\Timer.cpp" />
   </ItemGroup>

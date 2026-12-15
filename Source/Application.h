@@ -12,6 +12,7 @@ class ModuleFonts;
 class ModulePhysics;
 class ModuleGame;
 class ModulePlayer;
+class ModuleAI;
 
 class Application
 {
@@ -24,6 +25,7 @@ public:
 	ModulePhysics* physics;
 	ModuleGame* scene_intro;
 	ModulePlayer* player;
+	ModuleAI* ai;
 
 private:
 

@@ -1,0 +1,145 @@
+#include "Globals.h"
+#include "Application.h"
+#include "ModuleAI.h"
+#include "ModuleGame.h"
+#include "TrackData.h"
+
+#include <math.h>
+
+// Distance (pixels) to say "waypoint reached"
+#define WAYPOINT_RADIUS 160.0f
+// Random offset of the waypoints (pixels)
+#define WAYPOINT_OFFSET 45
+
+// How much the AI turns for an angle (steer = angle * gain)
+#define STEER_GAIN 2.5f
+
+ModuleAI::ModuleAI(Application* app, bool start_enabled) : Module(app, start_enabled)
+{
+	for (int i = 0; i < NUM_AI_CARS; ++i)
+		drivers[i] = AIDriver{ 0, 0.0f, 0.0f };
+}
+
+ModuleAI::~ModuleAI()
+{
+}
+
+bool ModuleAI::Start()
+{
+	LOG("Loading AI cars");
+
+	PrepareRace(0);
+
+	return true;
+}
+
+bool ModuleAI::CleanUp()
+{
+	LOG("Unloading AI cars");
+
+	for (int i = 0; i < NUM_AI_CARS; ++i)
+		cars[i].Destroy();
+
+	return true;
+}
+
+void ModuleAI::PrepareRace(int player_model)
+{
+	for (int i = 0; i < NUM_AI_CARS; ++i)
+	{
+		// The models after the player's one
+		int model = (player_model + 1 + i) % NUM_CAR_MODELS;
+		int x = start_slots[i][0];
+		int y = start_slots[i][1];
+
+		if (cars[i].pbody == NULL || cars[i].model != model)
+		{
+			cars[i].Destroy();
+			cars[i].Create(App, model, x, y, this);
+		}
+
+		cars[i].Teleport(x, y, 0.0f);
+		cars[i].ResetRace();
+		cars[i].name = car_models[model].name;
+		cars[i].is_player = false;
+
+		drivers[i].target = 0;
+		NewOffset(drivers[i]);
+	}
+}
+
+update_status ModuleAI::FixedUpdate(float dt)
+{
+	for (int i = 0; i < NUM_AI_CARS; ++i)
+	{
+		Drive(i);
+		cars[i].FixedUpdate(dt);
+	}
+
+	return UPDATE_CONTINUE;
+}
+
+update_status ModuleAI::Update()
+{
+	for (int i = 0; i < NUM_AI_CARS; ++i)
+		cars[i].Draw();
+
+	return UPDATE_CONTINUE;
+}
+
+void ModuleAI::NewOffset(AIDriver& driver)
+{
+	driver.offset_x = (float)GetRandomValue(-WAYPOINT_OFFSET, WAYPOINT_OFFSET);
+	driver.offset_y = (float)GetRandomValue(-WAYPOINT_OFFSET, WAYPOINT_OFFSET);
+}
+
+// Writes the controls of one AI car (throttle, brake, steer), like a player with a keyboard
+void ModuleAI::Drive(int index)
+{
+	Car& car = cars[index];
+	AIDriver& d = drivers[index];
+
+	car.throttle = 0.0f;
+	car.brake = false;
+	car.steer = 0.0f;
+
+	if (!App->scene_intro->CarsCanDrive())
+		return;
+
+	Vector2 pos = car.GetPositionPixels();
+
+	float tx = ai_waypoints[d.target][0] + d.offset_x;
+	float ty = ai_waypoints[d.target][1] + d.offset_y;
+	float dx = tx - pos.x;
+	float dy = ty - pos.y;
+	float dist = sqrtf(dx * dx + dy * dy);
+
+	// Direction of the path after the target
+	int next = (d.target + 1) % NUM_WAYPOINTS;
+	float path_x = (float)(ai_waypoints[next][0] - ai_waypoints[d.target][0]);
+	float path_y = (float)(ai_waypoints[next][1] - ai_waypoints[d.target][1]);
+
+	// Reached, or already passed (the target is behind us looking along the path):
+	// go to the next one. Without the second check a car that misses a waypoint turns around
+	bool passed = (-dx * path_x + -dy * path_y) > 0.0f;
+	if (dist < WAYPOINT_RADIUS || passed)
+	{
+		d.target = next;
+		NewOffset(d);
+		return;
+	}
+
+	// Angle between where the car looks and the target
+	b2Vec2 forward = car.GetForward();
+	float dir_x = dx / dist;
+	float dir_y = dy / dist;
+	float cross = forward.x * dir_y - forward.y * dir_x; // > 0: target on the right
+	float dot = forward.x * dir_x + forward.y * dir_y;
+	float angle = atan2f(cross, dot);
+
+	car.steer = angle * STEER_GAIN;
+	if (car.steer > 1.0f) car.steer = 1.0f;
+	if (car.steer < -1.0f) car.steer = -1.0f;
+
+	car.throttle = 1.0f;
+}

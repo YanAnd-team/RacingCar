@@ -6,6 +6,7 @@
 #include "ModuleFonts.h"
 #include "ModulePhysics.h"
 #include "ModulePlayer.h"
+#include "ModuleAI.h"
 #include "TrackData.h"
 #include <math.h>
 
@@ -245,7 +246,7 @@ void ModuleGame::OnCollision(PhysBody* bodyA, PhysBody* bodyB)
 		break;
 
 	case ColliderType::BOOST_PAD:
-		if (IsRacing())
+		if (CarsCanDrive())
 		{
 			car->HitBoostPad();
 			if (car->is_player)
@@ -276,8 +277,7 @@ Car* ModuleGame::GetCar(int index) const
 	if (index == 0)
 		return &App->player->car;
 
-	// No AI cars yet (#24)
-	return NULL;
+	return &App->ai->cars[index - 1];
 }
 
 Car* ModuleGame::FindCar(PhysBody* body) const
@@ -285,7 +285,7 @@ Car* ModuleGame::FindCar(PhysBody* body) const
 	for (int i = 0; i < NUM_CARS; ++i)
 	{
 		Car* car = GetCar(i);
-		if (car != NULL && car->pbody == body)
+		if (car->pbody == body)
 			return car;
 	}
 	return NULL;
@@ -324,27 +324,20 @@ void ModuleGame::UpdatePositions()
 {
 	float progress[NUM_CARS];
 	for (int i = 0; i < NUM_CARS; ++i)
-	{
-		Car* car = GetCar(i);
-		progress[i] = (car != NULL) ? GetRaceProgress(car) : -1.0f;
-	}
+		progress[i] = GetRaceProgress(GetCar(i));
 
 	for (int i = 0; i < NUM_CARS; ++i)
 	{
-		Car* car = GetCar(i);
-		if (car == NULL)
-			continue;
-
 		int position = 1;
 		for (int j = 0; j < NUM_CARS; ++j)
 		{
-			if (j == i || GetCar(j) == NULL)
+			if (j == i)
 				continue;
 
 			if (progress[j] > progress[i] || (progress[j] == progress[i] && j < i))
 				position++;
 		}
-		car->position = position;
+		GetCar(i)->position = position;
 	}
 }
 
@@ -423,6 +416,11 @@ bool ModuleGame::IsRacing() const
 	return state == GameState::RACE;
 }
 
+bool ModuleGame::CarsCanDrive() const
+{
+	return state == GameState::RACE || state == GameState::RESULTS;
+}
+
 void ModuleGame::ChangeState(GameState new_state)
 {
 	state = new_state;
@@ -433,6 +431,7 @@ void ModuleGame::ChangeState(GameState new_state)
 	case GameState::TITLE:
 		// Car back to the start grid, and the menu music
 		App->player->PrepareRace(selected_model);
+		App->ai->PrepareRace(selected_model);
 		App->audio->PlayMusic("Assets/Audio/Music/menu_theme.mp3");
 		break;
 
@@ -451,6 +450,7 @@ void ModuleGame::ChangeState(GameState new_state)
 			pickups[i].respawn_timer = 0.0f;
 		}
 		App->player->PrepareRace(selected_model);
+		App->ai->PrepareRace(selected_model);
 		UpdatePositions();
 		// Music of the race, starts while the countdown runs (same as the reference project)
 		App->audio->PlayMusic("Assets/Audio/Music/race_theme.mp3");
@@ -516,8 +516,9 @@ void ModuleGame::UpdateTitle()
 	if (changed)
 	{
 		App->audio->PlayFx(countdown_fx);
-		// Put the chosen car on the start grid (TODO: the AI takes the other models, #24)
+		// Put the chosen car on the start grid, the AI takes the other models
 		App->player->PrepareRace(selected_model);
+		App->ai->PrepareRace(selected_model);
 	}
 
 	if (IsKeyPressed(KEY_ENTER))

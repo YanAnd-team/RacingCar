@@ -57,6 +57,8 @@ public:
 	GameState GetState() const;
 	// Cars only accept input while racing
 	bool IsRacing() const;
+	// Engines work during the race and in the results screen (the AI keeps driving)
+	bool CarsCanDrive() const;
 	// Leaves a tyre mark on the floor (the cars call it when they drift)
 	void AddSkidmark(float x, float y, float angle);
 	// Reads the mask of the track: true if (x, y) in pixels is grass

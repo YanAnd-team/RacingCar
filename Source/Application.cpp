@@ -7,6 +7,7 @@
 #include "ModulePhysics.h"
 #include "ModuleGame.h"
 #include "ModulePlayer.h"
+#include "ModuleAI.h"
 
 #include "Application.h"
 
@@ -19,6 +20,7 @@ Application::Application()
 	physics = new ModulePhysics(this);
 	scene_intro = new ModuleGame(this);
 	player = new ModulePlayer(this);
+	ai = new ModuleAI(this);
 
 	// The order of calls is very important!
 	// Modules will Init() Start() and Update in this order
@@ -32,6 +34,8 @@ Application::Application()
 
 	// Scenes: the track is drawn before the cars
 	AddModule(scene_intro);
+	// AI cars before the player, so the player is drawn on top of them
+	AddModule(ai);
 	AddModule(player);
 
 	// Rendering happens at the end
