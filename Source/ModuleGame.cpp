@@ -45,7 +45,11 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	final_time = 0.0;
 	countdown_last_beep = -1;
 	countdown_fx = 0;
-	go_fx = 0;
+	go_fx = 0;	
+	lap_fx = 0;
+	pickup_fx = 0;
+	boost_fx = 0;
+	last_laps_done = 0;
 }
 
 ModuleGame::~ModuleGame()
