@@ -114,6 +114,15 @@ void Car::FixedUpdate(float dt)
 		skidding = fabsf(side_speed) > SKID_SPEED;
 	}
 	b->ApplyLinearImpulseToCenter(side_impulse * right, true);
+// 2. Engine: push forward. The acceleration is in m/s^2, we multiply by the mass
+// to get a force, so the car feels the same no matter how heavy it is
+b2Vec2 forward = b->GetWorldVector(b2Vec2(0.0f, -1.0f));
+velocity = b->GetLinearVelocity();
+float forward_speed = b2Dot(velocity, forward);
+
+float accel = ENGINE_ACCEL * throttle;
+b2Vec2 force = mass * accel * forward;
+b->ApplyForceToCenter(force, true);
 }
 void Car::Draw() const
 {
