@@ -324,6 +324,13 @@ void ModuleGame::DrawHUD() const
 
 	const char* best_text = TextFormat("BEST  %s", TimeText(best_lap));
 	App->fonts->DrawText(best_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(best_text, 16), 88, 16, best_color);
+
+	// Every lap done so far
+	for (int i = 0; i < player->laps_done && i < NUM_LAPS; ++i)
+	{
+		const char* lap_row = TextFormat("L%d  %s", i + 1, TimeText(player->lap_times[i]));
+		App->fonts->DrawText(lap_row, SCREEN_WIDTH - 16 - App->fonts->MeasureText(lap_row, 16), 120 + i * 24, 16, LIGHTGRAY);
+	}
 }
 
 void ModuleGame::DrawWorldGrid() const
