@@ -245,6 +245,7 @@ void ModuleGame::DrawTitle() const
 
 void ModuleGame::DrawCountdown() const
 {
+	DrawHUD();
 	int number = COUNTDOWN_SECONDS - (int)state_timer.ReadSec();
 	if (number < 1)
 		number = 1;
@@ -254,6 +255,7 @@ void ModuleGame::DrawCountdown() const
 
 void ModuleGame::DrawRace() const
 {
+	DrawHUD();
 	if (state_timer.ReadSec() < GO_DISPLAY_TIME)
 		App->fonts->DrawTextCentered("GO!", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 3, 140, GREEN);
 
