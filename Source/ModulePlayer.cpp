@@ -67,3 +67,22 @@ void ModulePlayer::ReadInput()
 	if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
 		car.brake = true;
 }
+void ModulePlayer::UpdateCamera()
+{
+	Vector2 pos = car.GetPositionPixels();
+	b2Vec2 velocity = car.pbody->body->GetLinearVelocity();
+
+	// Look a bit in front of the car, so we see the next corner earlier
+	float wanted_x = pos.x + velocity.x * PIXELS_PER_METER * CAMERA_LOOK_AHEAD;
+	float wanted_y = pos.y + velocity.y * PIXELS_PER_METER * CAMERA_LOOK_AHEAD;
+
+	// Move only a part of the way every frame: smooth camera
+	float t = CAMERA_SPEED * GetFrameTime();
+	if (t > 1.0f)
+		t = 1.0f;
+	camera_target.x += (wanted_x - camera_target.x) * t;
+	camera_target.y += (wanted_y - camera_target.y) * t;
+
+	// Round it: with half pixels the pixel art shakes
+	App->renderer->CenterCamera(Vector2{ roundf(camera_target.x), roundf(camera_target.y) });
+}
