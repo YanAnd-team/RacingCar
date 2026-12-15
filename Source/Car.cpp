@@ -20,6 +20,9 @@ Car::Car()
 	App = NULL;
 	pbody = NULL;
 	model = 0;
+	throttle = 0.0f;
+	brake = false;
+	steer = 0.0f;
 }
 
 Car::~Car()
@@ -58,6 +61,10 @@ void Car::Teleport(int x, int y, float angle)
 	b->SetLinearVelocity(b2Vec2_zero);
 	b->SetAngularVelocity(0.0f);
 	b->SetAwake(true);
+}
+void Car::FixedUpdate(float dt)
+{
+	// The forces will go here: engine, brakes, drag, friction, steering...
 }
 void Car::Draw() const
 {

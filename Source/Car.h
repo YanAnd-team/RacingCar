@@ -34,6 +34,8 @@ public:
 
 	// Moves the car without physics (start grid, respawn). angle in radians, 0 = looking up
 	void Teleport(int x, int y, float angle);
+	// One physics step. Called from the FixedUpdate of the module that owns the car
+	void FixedUpdate(float dt);
 	// World space
 	void Draw() const;
 
@@ -46,6 +48,11 @@ public:
 	// Unit vector where the front of the car looks
 	b2Vec2 GetForward() const;
 public:
+
+	// Controls, written every frame by the player or the AI
+	float throttle; // 0..1
+	bool brake;     // brake, and reverse when stopped
+	float steer;    // -1 left ... 1 right
 
 	PhysBody* pbody;
 	int model;
