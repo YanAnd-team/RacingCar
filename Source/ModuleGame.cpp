@@ -130,6 +130,18 @@ void ModuleGame::CreateTrackBodies()
 		track_bodies.push_back(line);
 	}
 
+	// Boost pads (x, y is the top left corner in the data)
+	for (int i = 0; i < NUM_BOOST_PADS; ++i)
+	{
+		int half_w = boost_pads[i][2] / 2;
+		int half_h = boost_pads[i][3] / 2;
+		PhysBody* pad = App->physics->CreateRectangleSensor(boost_pads[i][0] + half_w, boost_pads[i][1] + half_h, half_w, half_h);
+		pad->type = ColliderType::BOOST_PAD;
+		pad->index = i;
+		pad->listener = this;
+		track_bodies.push_back(pad);
+	}
+
 	for (int i = 0; i < NUM_PICKUPS && i < MAX_PICKUPS; ++i)
 	{
 		PhysBody* sensor = App->physics->CreateRectangleSensor(pickup_spots[i][0], pickup_spots[i][1], PICKUP_HALF_SIZE, PICKUP_HALF_SIZE);
@@ -230,6 +242,15 @@ void ModuleGame::OnCollision(PhysBody* bodyA, PhysBody* bodyB)
 	{
 	case ColliderType::CHECKPOINT:
 		CarPassedCheckpoint(car, bodyA->index);
+		break;
+
+	case ColliderType::BOOST_PAD:
+		if (IsRacing())
+		{
+			car->HitBoostPad();
+			if (car->is_player)
+				App->audio->PlayFx(boost_fx);
+		}
 		break;
 
 	case ColliderType::PICKUP:

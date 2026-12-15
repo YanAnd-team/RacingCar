@@ -21,6 +21,8 @@
 #define NITRO_ACCEL       9.0f  // extra acceleration while boosting
 #define NITRO_TIME        1.2f
 #define START_NITRO       2
+#define BOOST_PAD_SPEED   4.0f  // m/s added at once by a boost pad
+#define BOOST_PAD_TIME    0.5f
 #define MAX_NITRO         3
 
 // Air drag: F = -m * DRAG * |v| * v, always against the motion
@@ -100,6 +102,7 @@ void Car::Teleport(int x, int y, float angle)
 	b->SetAngularVelocity(0.0f);
 	b->SetAwake(true);
 	boost_timer = 0.0f;
+	pending_boost = false;
 }
 void Car::ResetRace()
 {
@@ -123,6 +126,7 @@ void Car::ResetRace()
 	skid_counter = 0;
 	nitro_charges = START_NITRO;
 	boost_timer = 0.0f;
+	pending_boost = false;
 }
 void Car::FixedUpdate(float dt)
 {
@@ -139,6 +143,13 @@ void Car::FixedUpdate(float dt)
 
 	if (boost_timer > 0.0f)
 		boost_timer -= dt;
+
+	// Boost pad touched during the last step: impulse forward (J = m * dv)
+	if (pending_boost)
+	{
+		b->ApplyLinearImpulseToCenter(mass * BOOST_PAD_SPEED * GetForward(), true);
+		pending_boost = false;
+	}
 
 	// 1. Tyres: they roll forward but they don't want to slide sideways.
 	// The impulse that removes all the sideways speed: J = -m * v_side
@@ -241,6 +252,14 @@ bool Car::StartNitro()
 	nitro_charges--;
 	boost_timer = NITRO_TIME;
 	return true;
+}
+
+void Car::HitBoostPad()
+{
+	// We can't touch the body inside the contact callback, FixedUpdate does it
+	pending_boost = true;
+	if (boost_timer < BOOST_PAD_TIME)
+		boost_timer = BOOST_PAD_TIME;
 }
 
 bool Car::AddNitro()

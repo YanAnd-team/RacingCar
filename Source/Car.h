@@ -44,6 +44,8 @@ public:
 	bool StartNitro();
 	// Nitro pickup. Returns false if the car already has the max
 	bool AddNitro();
+	// Called by ModuleGame when the car touches a boost pad (inside the contact callback!)
+	void HitBoostPad();
 	bool IsBoosting() const;
 
 	void GetPosition(int& x, int& y) const;
@@ -85,5 +87,6 @@ public:
 private:
 	// Counts physics steps while drifting, to not leave a mark every step
 	int skid_counter;
+	bool pending_boost;
 	Application* App;
 };
