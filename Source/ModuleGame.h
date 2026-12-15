@@ -33,6 +33,7 @@ public:
 
 	bool Start() override;
 	update_status Update() override;
+	update_status PostUpdate() override;
 	void DrawUI() override;
 	bool CleanUp() override;
 
@@ -59,8 +60,6 @@ private:
 	void DrawRace() const;
 	void DrawResults() const;
 	void DrawHUD() const;
-	// Placeholder until the track exists: shows that the camera works
-	void DrawWorldGrid() const;
 
 private:
 
@@ -82,6 +81,8 @@ private:
 	int last_laps_done;
 	// Icon of the lap counter in the HUD
 	Texture2D lap_icon;
+	Texture2D track_background;
+	Texture2D track_foreground;
 
 	uint32 countdown_fx;
 	// Sound of the GO at the end of the countdown

@@ -14,8 +14,6 @@
 // Seconds GO stays on screen once the race has started
 #define GO_DISPLAY_TIME 1.0
 
-#define GRID_CELL 100
-#define GRID_HALF_SIZE 2000
 // Seconds the best lap flashes when it is a new record
 #define BEST_FLASH_TIME 1.5
 // 75.432 -> "01:15.432". Negative = no time yet
@@ -52,6 +50,8 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	last_laps_done = 0;
 	skidmark_count = 0;
 	skidmark_next = 0;
+	track_background = Texture2D{ 0 };
+	track_foreground = Texture2D{ 0 };
 }
 
 ModuleGame::~ModuleGame()
@@ -63,7 +63,9 @@ bool ModuleGame::Start()
 {
 	LOG("Loading game assets");
 
-	App->renderer->SetBackgroundColor(Color{ 40, 120, 60, 255 });
+	App->renderer->SetBackgroundColor(Color{ 62, 137, 72, 255 });
+	track_background = LoadTexture("Assets/Screens/Gameplay/track_background.png");
+	track_foreground = LoadTexture("Assets/Screens/Gameplay/track_foreground.png");
 	// Load the sprites of the 6 cars
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		car_textures[i] = LoadTexture(car_models[i].texture_path);
@@ -88,6 +90,8 @@ bool ModuleGame::CleanUp()
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		UnloadTexture(car_textures[i]);
 	UnloadTexture(lap_icon);
+	UnloadTexture(track_background);
+	UnloadTexture(track_foreground);
 	// Sounds are owned and unloaded by ModuleAudio
 
 	return true;
@@ -102,14 +106,23 @@ update_status ModuleGame::Update()
 	case GameState::RACE:      UpdateRace();      break;
 	case GameState::RESULTS:   UpdateResults();   break;
 	}
+	DrawTexture(track_background, 0, 0, WHITE);
 	// Tyre marks, drawn before the cars so they are under them
 	for (int i = 0; i < skidmark_count; ++i)
 	{
 		const Skidmark& s = skidmarks[i];
 		DrawRectanglePro(Rectangle{ s.x, s.y, 5.0f, 4.0f }, Vector2{ 2.5f, 2.0f }, s.angle, Fade(BLACK, 0.4f));
 	}
-	// World space drawing (inside the camera)
-	DrawWorldGrid();
+
+	return UPDATE_CONTINUE;
+}
+
+// After the cars: trees and the bridge are on top of them
+update_status ModuleGame::PostUpdate()
+{
+	// Hidden in debug mode to see all the shapes
+	if (!App->physics->IsDebug())
+		DrawTexture(track_foreground, 0, 0, WHITE);
 
 	return UPDATE_CONTINUE;
 }
@@ -370,16 +383,5 @@ void ModuleGame::DrawHUD() const
 	{
 		const char* lap_row = TextFormat("L%d  %s", i + 1, TimeText(player->lap_times[i]));
 		App->fonts->DrawText(lap_row, SCREEN_WIDTH - 16 - App->fonts->MeasureText(lap_row, 16), 120 + i * 24, 16, LIGHTGRAY);
-	}
-}
-
-void ModuleGame::DrawWorldGrid() const
-{
-	Color line = Fade(WHITE, 0.15f);
-
-	for (int i = -GRID_HALF_SIZE; i <= GRID_HALF_SIZE; i += GRID_CELL)
-	{
-		DrawLine(i, -GRID_HALF_SIZE, i, GRID_HALF_SIZE, line);
-		DrawLine(-GRID_HALF_SIZE, i, GRID_HALF_SIZE, i, line);
 	}
 }
