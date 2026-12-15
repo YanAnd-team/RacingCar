@@ -21,10 +21,24 @@ ModulePlayer::~ModulePlayer()
 bool ModulePlayer::Start()
 {
 	LOG("Loading player");
-	// TEMPORARY: start position until the start grid exists (#18)
-	car.Create(App, 0, 0, 0, this);
-	camera_target = car.GetPositionPixels();
+	// First car of the list on the start grid, the title screen can change it
+	PrepareRace(0);
 	return true;
+}
+
+void ModulePlayer::PrepareRace(int model)
+{
+	// Each model has a different size, so we need a new body when it changes
+	if (car.pbody == NULL || car.model != model)
+	{
+		car.Destroy();
+		// TEMPORARY: start position until the start grid exists (#18)
+		car.Create(App, model, 0, 0, this);
+	}
+	car.ResetRace();
+	car.name = "YOU";
+	car.is_player = true;
+	camera_target = car.GetPositionPixels();
 }
 
 // Unload assets
