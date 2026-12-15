@@ -3,7 +3,7 @@
 #include "Globals.h"
 #include "Module.h"
 #include "Timer.h"
-
+#include "Car.h"
 class PhysBody;
 
 // Flow of a race: TITLE -> COUNTDOWN -> RACE -> RESULTS -> TITLE
@@ -13,6 +13,16 @@ enum class GameState
 	COUNTDOWN,
 	RACE,
 	RESULTS
+};
+// Old marks are replaced by the new ones
+#define MAX_SKIDMARKS 800
+
+// One tyre mark: where it is and how the car was turned when it was made
+struct Skidmark
+{
+	float x;
+	float y;
+	float angle;
 };
 
 class ModuleGame : public Module
@@ -31,7 +41,10 @@ public:
 	GameState GetState() const;
 	// Cars only accept input while racing
 	bool IsRacing() const;
-
+	// Leaves a tyre mark on the floor (the cars call it when they drift)
+	void AddSkidmark(float x, float y, float angle);
+	// The cars use these textures to draw themselves
+	Texture2D car_textures[NUM_CAR_MODELS];
 private:
 
 	void ChangeState(GameState new_state);
@@ -45,22 +58,37 @@ private:
 	void DrawCountdown() const;
 	void DrawRace() const;
 	void DrawResults() const;
-
+	void DrawHUD() const;
 	// Placeholder until the track exists: shows that the camera works
 	void DrawWorldGrid() const;
 
 private:
 
 	GameState state;
-
+	// Model of the car chosen on the title screen (0 = first one)
+	int selected_model;
 	// Time since the current state started
 	Timer state_timer;
 	// Time of the whole race, starts at GO
 	Timer race_timer;
 	double final_time;
-
+	// Tyre marks of drifting cars: circular buffer, the newest overwrites the oldest
+	Skidmark skidmarks[MAX_SKIDMARKS];
+	int skidmark_count;
+	int skidmark_next;
 	// Last countdown number that played its sound: 3, 2, 1, 0 = GO
-	int countdown_last_beep;
+	int countdown_last_beep;	
+	// Laps the player had in the last frame, to notice a new lap
+	int last_laps_done;
+	// Icon of the lap counter in the HUD
+	Texture2D lap_icon;
 
 	uint32 countdown_fx;
+	// Sound of the GO at the end of the countdown
+    uint32 go_fx;
+	// Sound when the player finishes a lap
+	uint32 lap_fx;
+	// Sounds of the nitro bottle and the boost (played when #30 and #31 exist)
+	uint32 pickup_fx;
+	uint32 boost_fx;
 };

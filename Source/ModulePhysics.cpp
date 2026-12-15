@@ -82,8 +82,9 @@ void ModulePhysics::DrawUI()
 	if (!debug)
 		return;
 
-	DrawFPS(10, 10);
-	App->fonts->DrawText("DEBUG (F1)  -  drag bodies with the mouse", 10, 35, 20, RED);
+	// Under the lap and position of the HUD
+	DrawFPS(16, 128);
+	App->fonts->DrawText("DEBUG (F1)  -  drag bodies with the mouse", 16, 156, 20, RED);
 }
 
 // Iterate all objects in the world and draw their shapes, in world space
