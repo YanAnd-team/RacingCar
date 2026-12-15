@@ -19,6 +19,7 @@
 ModulePlayer::ModulePlayer(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	impact_fx = 0;
+	nitro_fx = 0;
 	engine_loop = 0;
 	skid_loop = 0;
 	last_impact_time = 0.0;
@@ -33,6 +34,7 @@ bool ModulePlayer::Start()
 {
 	LOG("Loading player");	
 	impact_fx = App->audio->LoadFx("Assets/Audio/Fx/car_impact.wav");
+	nitro_fx = App->audio->LoadFx("Assets/Audio/Fx/turbo.wav");
 	engine_loop = App->audio->LoadLoop("Assets/Audio/Fx/engine_loop.ogg");
 	skid_loop = App->audio->LoadLoop("Assets/Audio/Fx/tire_skid_loop.ogg");
 	// First car of the list on the start grid, the title screen can change it
@@ -110,6 +112,9 @@ void ModulePlayer::ReadInput()
 		car.steer += 1.0f;
 	if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
 		car.brake = true;
+
+	if (IsKeyPressed(KEY_SPACE) && car.StartNitro())
+		App->audio->PlayFx(nitro_fx);
 }
 void ModulePlayer::UpdateCamera()
 {

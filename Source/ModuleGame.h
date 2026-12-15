@@ -53,6 +53,7 @@ public:
 	Car* GetCar(int index) const;
 	// The cars use these textures to draw themselves
 	Texture2D car_textures[NUM_CAR_MODELS];
+	Texture2D turbo_flame;
 private:
 
 	void ChangeState(GameState new_state);

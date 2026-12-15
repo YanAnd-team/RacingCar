@@ -40,6 +40,9 @@ public:
 	void FixedUpdate(float dt);
 	// World space
 	void Draw() const;
+	// Returns true if the nitro started (to play the sound)
+	bool StartNitro();
+	bool IsBoosting() const;
 
 	void GetPosition(int& x, int& y) const;
 	Vector2 GetPositionPixels() const;
@@ -72,6 +75,8 @@ public:
 	// The tyres are sliding sideways (drift)
 	bool skidding;
 	bool on_grass;
+	int nitro_charges;
+	float boost_timer;      // seconds of extra power left
 	PhysBody* pbody;
 	int model;
 

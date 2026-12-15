@@ -65,6 +65,7 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	track_background = Texture2D{ 0 };
 	track_foreground = Texture2D{ 0 };
 	track_mask = Image{ 0 };
+	turbo_flame = Texture2D{ 0 };
 }
 
 ModuleGame::~ModuleGame()
@@ -86,6 +87,7 @@ bool ModuleGame::Start()
 	// Load the sprites of the 6 cars
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		car_textures[i] = LoadTexture(car_models[i].texture_path);
+	turbo_flame = LoadTexture("Assets/Sprites/Effects/turbo_flame.png");
 	// Icon of the lap counter in the HUD
 	lap_icon = LoadTexture("Assets/GUI/lap_icon.png");
 	// Countdown sounds: a beep for 3, 2, 1 and another one for GO
@@ -131,6 +133,7 @@ bool ModuleGame::CleanUp()
 	track_bodies.clear();
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		UnloadTexture(car_textures[i]);
+	UnloadTexture(turbo_flame);
 	UnloadTexture(lap_icon);
 	UnloadTexture(track_background);
 	UnloadTexture(track_foreground);

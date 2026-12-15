@@ -24,6 +24,7 @@ public:
 
 	// Draw a texture in world space centred on (x, y), rotated around its centre (degrees)
 	void DrawCentered(Texture2D texture, float x, float y, float angle = 0.0f, Color tint = WHITE) const;
+	void DrawCenteredFrame(Texture2D texture, int frame, int num_frames, float x, float y, float angle = 0.0f, Color tint = WHITE, float scale = 1.0f) const;
 
 public:
 

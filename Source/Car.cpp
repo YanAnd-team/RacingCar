@@ -18,6 +18,9 @@
 #define BRAKE_ACCEL       14.0f
 #define REVERSE_ACCEL     5.0f
 #define MAX_REVERSE_SPEED 3.0f  // m/s, top speed when going backwards
+#define NITRO_ACCEL       9.0f  // extra acceleration while boosting
+#define NITRO_TIME        1.2f
+#define START_NITRO       2
 
 // Air drag: F = -m * DRAG * |v| * v, always against the motion
 // Top speed is where the engine and the drag + floor friction are equal:
@@ -95,6 +98,7 @@ void Car::Teleport(int x, int y, float angle)
 	b->SetLinearVelocity(b2Vec2_zero);
 	b->SetAngularVelocity(0.0f);
 	b->SetAwake(true);
+	boost_timer = 0.0f;
 }
 void Car::ResetRace()
 {
@@ -116,6 +120,8 @@ void Car::ResetRace()
 	skidding = false;
 	on_grass = false;
 	skid_counter = 0;
+	nitro_charges = START_NITRO;
+	boost_timer = 0.0f;
 }
 void Car::FixedUpdate(float dt)
 {
@@ -129,6 +135,9 @@ void Car::FixedUpdate(float dt)
 
 	float grip = on_grass ? GRASS_GRIP : ROAD_GRIP;
 	float floor_friction = on_grass ? GRASS_FRICTION : 1.0f;
+
+	if (boost_timer > 0.0f)
+		boost_timer -= dt;
 
 	// 1. Tyres: they roll forward but they don't want to slide sideways.
 	// The impulse that removes all the sideways speed: J = -m * v_side
@@ -163,6 +172,8 @@ if (brake)
 else
 {
 	accel = ENGINE_ACCEL * throttle;
+	if (boost_timer > 0.0f)
+		accel += NITRO_ACCEL;
 }
 b2Vec2 force = mass * accel * forward;
 
@@ -208,7 +219,32 @@ void Car::Draw() const
 	const Texture2D& texture = App->scene_intro->car_textures[model];
 	// Shadow: the same sprite in black, a bit to the bottom right
 	App->renderer->DrawCentered(texture, pos.x + 3.0f, pos.y + 4.0f, angle, Fade(BLACK, 0.35f));
+
+	// Turbo flame behind the car (3 frames animation)
+	if (IsBoosting())
+	{
+		b2Vec2 forward = GetForward();
+		float back = car_models[model].height / 2.0f + 10.0f;
+		int frame = (int)(GetTime() * 15.0) % 3;
+		App->renderer->DrawCenteredFrame(App->scene_intro->turbo_flame, frame, 3, pos.x - forward.x * back, pos.y - forward.y * back, angle);
+	}
+
 	App->renderer->DrawCentered(texture, pos.x, pos.y, angle);
+}
+
+bool Car::StartNitro()
+{
+	if (nitro_charges <= 0 || boost_timer > 0.0f)
+		return false;
+
+	nitro_charges--;
+	boost_timer = NITRO_TIME;
+	return true;
+}
+
+bool Car::IsBoosting() const
+{
+	return boost_timer > 0.0f;
 }
 
 void Car::GetPosition(int& x, int& y) const
