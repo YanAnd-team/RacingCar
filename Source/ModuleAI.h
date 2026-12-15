@@ -42,6 +42,7 @@ private:
 
 	void Drive(int index, float dt);
 	void NewOffset(AIDriver& driver);
+	void DrawDebug() const;
 
 	AIDriver drivers[NUM_AI_CARS];
 };

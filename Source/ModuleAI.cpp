@@ -2,6 +2,7 @@
 #include "Application.h"
 #include "ModuleAI.h"
 #include "ModuleGame.h"
+#include "ModulePhysics.h"
 #include "TrackData.h"
 
 #include <math.h>
@@ -101,6 +102,9 @@ update_status ModuleAI::Update()
 {
 	for (int i = 0; i < NUM_AI_CARS; ++i)
 		cars[i].Draw();
+
+	if (App->physics->IsDebug())
+		DrawDebug();
 
 	return UPDATE_CONTINUE;
 }
@@ -216,5 +220,27 @@ void ModuleAI::Drive(int index, float dt)
 		{
 			d.reverse_timer = REVERSE_TIME;
 		}
+	}
+}
+
+// F1: path of the AI and where each car is going
+void ModuleAI::DrawDebug() const
+{
+	for (int i = 0; i < NUM_WAYPOINTS; ++i)
+	{
+		int next = (i + 1) % NUM_WAYPOINTS;
+		DrawLine(ai_waypoints[i][0], ai_waypoints[i][1], ai_waypoints[next][0], ai_waypoints[next][1], SKYBLUE);
+		DrawCircleLines(ai_waypoints[i][0], ai_waypoints[i][1], WAYPOINT_RADIUS, Fade(SKYBLUE, 0.5f));
+		DrawText(TextFormat("%d", i), ai_waypoints[i][0] + 6, ai_waypoints[i][1] + 6, 20, SKYBLUE);
+	}
+
+	for (int i = 0; i < NUM_AI_CARS; ++i)
+	{
+		Vector2 pos = cars[i].GetPositionPixels();
+		const AIDriver& d = drivers[i];
+		float tx = ai_waypoints[d.target][0] + d.offset_x;
+		float ty = ai_waypoints[d.target][1] + d.offset_y;
+		DrawLineEx(pos, Vector2{ tx, ty }, 2.0f, MAGENTA);
+		DrawCircle((int)tx, (int)ty, 6.0f, MAGENTA);
 	}
 }
