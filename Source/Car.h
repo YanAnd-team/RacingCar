@@ -10,6 +10,10 @@ class PhysBody;
 // Cars we can choose. All of them use the same physics, only the sprite and the size change
 #define NUM_CAR_MODELS 6
 
+// TODO: remove when NUM_LAPS is in Globals.h (#1)
+#ifndef NUM_LAPS
+#define NUM_LAPS 3
+#endif
 struct CarModel
 {
 	const char* name;
@@ -34,6 +38,8 @@ public:
 
 	// Moves the car without physics (start grid, respawn). angle in radians, 0 = looking up
 	void Teleport(int x, int y, float angle);
+	// Clears laps, times... before a race
+	void ResetRace();
 	// One physics step. Called from the FixedUpdate of the module that owns the car
 	void FixedUpdate(float dt);
 	// World space
@@ -53,6 +59,20 @@ public:
 	float throttle; // 0..1
 	bool brake;     // brake, and reverse when stopped
 	float steer;    // -1 left ... 1 right
+
+	// Race info (ModuleGame updates it)
+	const char* name;
+	bool is_player;
+	int next_checkpoint;
+	int last_checkpoint;
+	int checkpoints_passed; // since the start of the race
+	int laps_done;
+	double lap_start_time;  // race time when this lap started
+	double lap_times[NUM_LAPS];
+	bool finished;
+	double finish_time;
+	int finish_order;       // 1 = first to cross the line
+	int position;           // current position in the race
 
 	PhysBody* pbody;
 	int model;

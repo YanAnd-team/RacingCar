@@ -23,6 +23,10 @@ Car::Car()
 	throttle = 0.0f;
 	brake = false;
 	steer = 0.0f;
+	name = "CAR";
+	is_player = false;
+
+	ResetRace();
 }
 
 Car::~Car()
@@ -61,6 +65,24 @@ void Car::Teleport(int x, int y, float angle)
 	b->SetLinearVelocity(b2Vec2_zero);
 	b->SetAngularVelocity(0.0f);
 	b->SetAwake(true);
+}
+void Car::ResetRace()
+{
+	throttle = 0.0f;
+	brake = false;
+	steer = 0.0f;
+
+	next_checkpoint = 0;
+	last_checkpoint = 0;
+	checkpoints_passed = 0;
+	laps_done = 0;
+	lap_start_time = 0.0;
+	for (int i = 0; i < NUM_LAPS; ++i)
+		lap_times[i] = 0.0;
+	finished = false;
+	finish_time = 0.0;
+	finish_order = 0;
+	position = 0;
 }
 void Car::FixedUpdate(float dt)
 {
