@@ -115,6 +115,10 @@ void ModulePlayer::ReadInput()
 
 	if (IsKeyPressed(KEY_SPACE) && car.StartNitro())
 		App->audio->PlayFx(nitro_fx);
+
+	// Stuck in a corner: back to the last checkpoint
+	if (IsKeyPressed(KEY_R))
+		App->scene_intro->RespawnCar(&car);
 }
 void ModulePlayer::UpdateCamera()
 {
