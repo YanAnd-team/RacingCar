@@ -26,6 +26,13 @@
 #define MAX_TURN_RATE   2.8f  // rad/s at full speed
 #define FULL_TURN_SPEED 3.0f  // under this speed the car turns less (a stopped car can't turn)
 #define STEER_RESPONSE  0.25f // 0..1, how fast the angular velocity goes to the one we want
+// Handling check (#13):
+// - Top speed is 523 px/s. The screen is 1280 px wide, so crossing it takes 2.4 seconds
+// - The car density is 1.0: a 30 x 56 px car (0.6 x 1.12 m) is 0.672 kg.
+//   Every force above is multiplied by the mass, so a heavier car drives the same
+// - angularDamping is 0: the steering already brings the angular speed back to 0
+// - Box2D b2_maxTranslation is 2 m per step (100 px). At 60 Hz that is 6000 px/s,
+//   much faster than our 523 px/s, so the speed cap is never reached
 const CarModel car_models[NUM_CAR_MODELS] = {
 	{ "RED LIGHTNING", "Assets/Sprites/Cars/car_red.png", 30, 56 },
 	{ "ROADSTER", "Assets/Sprites/Cars/car_roadster.png", 30, 56 },
