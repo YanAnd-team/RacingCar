@@ -146,6 +146,8 @@ b2Vec2 force = mass * accel * forward;
 float speed = velocity.Length();
 force += -mass * DRAG * speed * velocity;
 b->ApplyForceToCenter(force, true);
+// 4. Floor friction (rolling resistance), it needs the other forces of this step
+App->physics->ApplyFriction(pbody, force);
 }
 void Car::Draw() const
 {
