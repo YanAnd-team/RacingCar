@@ -6,6 +6,7 @@
 #include "ModuleFonts.h"
 #include "ModulePhysics.h"
 #include "ModulePlayer.h"
+#include "TrackData.h"
 #include <math.h>
 
 // Seconds of "3, 2, 1" before GO
@@ -78,15 +79,31 @@ bool ModuleGame::Start()
 	lap_fx = App->audio->LoadFx("Assets/Audio/Fx/lap_complete.wav");
 	pickup_fx = App->audio->LoadFx("Assets/Audio/Fx/nitro_pickup.wav");
 	boost_fx = App->audio->LoadFx("Assets/Audio/Fx/turbo.wav");
+	CreateTrackBodies();
 	ChangeState(GameState::TITLE);
 
 	return true;
+}
+
+void ModuleGame::CreateTrackBodies()
+{
+	// CreateChain takes the number of ints, not the number of points
+	PhysBody* outer = App->physics->CreateChain(0, 0, track_outer_fence, 16);
+	outer->type = ColliderType::WALL;
+	track_bodies.push_back(outer);
+
+	PhysBody* inner = App->physics->CreateChain(0, 0, track_inner_fence, 18);
+	inner->type = ColliderType::WALL;
+	track_bodies.push_back(inner);
 }
 
 // Unload assets
 bool ModuleGame::CleanUp()
 {
 	LOG("Unloading game");
+	for (PhysBody* body : track_bodies)
+		App->physics->DestroyBody(body);
+	track_bodies.clear();
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		UnloadTexture(car_textures[i]);
 	UnloadTexture(lap_icon);

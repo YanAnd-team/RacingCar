@@ -4,6 +4,9 @@
 #include "Module.h"
 #include "Timer.h"
 #include "Car.h"
+
+#include <vector>
+
 class PhysBody;
 
 // Flow of a race: TITLE -> COUNTDOWN -> RACE -> RESULTS -> TITLE
@@ -49,6 +52,7 @@ public:
 private:
 
 	void ChangeState(GameState new_state);
+	void CreateTrackBodies();
 
 	void UpdateTitle();
 	void UpdateCountdown();
@@ -83,6 +87,7 @@ private:
 	Texture2D lap_icon;
 	Texture2D track_background;
 	Texture2D track_foreground;
+	std::vector<PhysBody*> track_bodies;
 
 	uint32 countdown_fx;
 	// Sound of the GO at the end of the countdown
