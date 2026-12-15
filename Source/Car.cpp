@@ -100,6 +100,14 @@ void Car::FixedUpdate(float dt)
 	b2Vec2 velocity = b->GetLinearVelocity();
 	float side_speed = b2Dot(velocity, right);
 	float side_impulse = -mass * side_speed;
+	// The tyres can only push so much in one step. If it's more, the car drifts
+	float max_impulse = mass * GRIP * dt;
+	skidding = false;
+	if (fabsf(side_impulse) > max_impulse)
+	{
+		side_impulse = (side_impulse > 0.0f) ? max_impulse : -max_impulse;
+		skidding = fabsf(side_speed) > SKID_SPEED;
+	}
 	b->ApplyLinearImpulseToCenter(side_impulse * right, true);
 }
 void Car::Draw() const
