@@ -2,7 +2,7 @@
 
 #include "Module.h"
 #include "Globals.h"
-
+#include "Car.h"
 // Player vehicle. Empty for now: the car arrives in step 2
 class ModulePlayer : public Module
 {
@@ -11,7 +11,18 @@ public:
 	virtual ~ModulePlayer();
 
 	bool Start() override;
+	update_status PreUpdate() override;
 	update_status FixedUpdate(float dt) override;
 	update_status Update() override;
 	bool CleanUp() override;
+	// The player's car
+	Car car;
+
+private:
+
+	void ReadInput();
+	void UpdateCamera();
+
+	// Where the camera looks, it follows the car with a bit of delay
+	Vector2 camera_target;
 };
