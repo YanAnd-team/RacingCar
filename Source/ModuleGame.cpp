@@ -20,6 +20,7 @@
 ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	state = GameState::TITLE;
+	selected_model = 0;
 	final_time = 0.0;
 	countdown_last_beep = -1;
 	countdown_fx = 0;

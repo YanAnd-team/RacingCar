@@ -53,7 +53,8 @@ private:
 private:
 
 	GameState state;
-
+	// Model of the car chosen on the title screen (0 = first one)
+	int selected_model;
 	// Time since the current state started
 	Timer state_timer;
 	// Time of the whole race, starts at GO
