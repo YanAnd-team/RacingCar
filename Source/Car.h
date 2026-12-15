@@ -42,6 +42,8 @@ public:
 	void Draw() const;
 	// Returns true if the nitro started (to play the sound)
 	bool StartNitro();
+	// Nitro pickup. Returns false if the car already has the max
+	bool AddNitro();
 	bool IsBoosting() const;
 
 	void GetPosition(int& x, int& y) const;

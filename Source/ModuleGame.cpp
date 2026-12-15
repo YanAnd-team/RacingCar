@@ -21,6 +21,9 @@
 // When the first car finishes, the player has this time to finish too
 #define TIME_OUT_SECONDS 40.0
 
+#define PICKUP_RESPAWN_TIME 8.0f
+#define PICKUP_HALF_SIZE 20
+
 // Seconds the best lap flashes when it is a new record
 #define BEST_FLASH_TIME 1.5
 // 75.432 -> "01:15.432". Negative = no time yet
@@ -66,6 +69,9 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	track_foreground = Texture2D{ 0 };
 	track_mask = Image{ 0 };
 	turbo_flame = Texture2D{ 0 };
+	nitro_texture = Texture2D{ 0 };
+	for (int i = 0; i < MAX_PICKUPS; ++i)
+		pickups[i] = Pickup{ 0, 0, false, 0.0f };
 }
 
 ModuleGame::~ModuleGame()
@@ -88,6 +94,7 @@ bool ModuleGame::Start()
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		car_textures[i] = LoadTexture(car_models[i].texture_path);
 	turbo_flame = LoadTexture("Assets/Sprites/Effects/turbo_flame.png");
+	nitro_texture = LoadTexture("Assets/Sprites/Effects/nitro_pickup.png");
 	// Icon of the lap counter in the HUD
 	lap_icon = LoadTexture("Assets/GUI/lap_icon.png");
 	// Countdown sounds: a beep for 3, 2, 1 and another one for GO
@@ -122,6 +129,20 @@ void ModuleGame::CreateTrackBodies()
 		line->listener = this;
 		track_bodies.push_back(line);
 	}
+
+	for (int i = 0; i < NUM_PICKUPS && i < MAX_PICKUPS; ++i)
+	{
+		PhysBody* sensor = App->physics->CreateRectangleSensor(pickup_spots[i][0], pickup_spots[i][1], PICKUP_HALF_SIZE, PICKUP_HALF_SIZE);
+		sensor->type = ColliderType::PICKUP;
+		sensor->index = i;
+		sensor->listener = this;
+		track_bodies.push_back(sensor);
+
+		pickups[i].x = pickup_spots[i][0];
+		pickups[i].y = pickup_spots[i][1];
+		pickups[i].active = true;
+		pickups[i].respawn_timer = 0.0f;
+	}
 }
 
 // Unload assets
@@ -134,6 +155,7 @@ bool ModuleGame::CleanUp()
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		UnloadTexture(car_textures[i]);
 	UnloadTexture(turbo_flame);
+	UnloadTexture(nitro_texture);
 	UnloadTexture(lap_icon);
 	UnloadTexture(track_background);
 	UnloadTexture(track_foreground);
@@ -158,6 +180,19 @@ update_status ModuleGame::Update()
 	{
 		const Skidmark& s = skidmarks[i];
 		DrawRectanglePro(Rectangle{ s.x, s.y, 5.0f, 4.0f }, Vector2{ 2.5f, 2.0f }, s.angle, Fade(BLACK, 0.4f));
+	}
+
+	// Nitro pickups, moving up and down a bit (with a shadow)
+	float bounce = sinf((float)GetTime() * 4.0f) * 3.0f;
+	for (int i = 0; i < NUM_PICKUPS && i < MAX_PICKUPS; ++i)
+	{
+		if (!pickups[i].active)
+			continue;
+
+		float x = (float)pickups[i].x;
+		float y = (float)pickups[i].y;
+		App->renderer->DrawCenteredFrame(nitro_texture, 0, 5, x + 3.0f, y + 6.0f, 0.0f, Fade(BLACK, 0.3f), 1.5f);
+		App->renderer->DrawCenteredFrame(nitro_texture, 0, 5, x, y + bounce, 0.0f, WHITE, 1.5f);
 	}
 
 	return UPDATE_CONTINUE;
@@ -196,6 +231,19 @@ void ModuleGame::OnCollision(PhysBody* bodyA, PhysBody* bodyB)
 	case ColliderType::CHECKPOINT:
 		CarPassedCheckpoint(car, bodyA->index);
 		break;
+
+	case ColliderType::PICKUP:
+	{
+		Pickup& pickup = pickups[bodyA->index];
+		if (pickup.active && state == GameState::RACE && car->AddNitro())
+		{
+			pickup.active = false;
+			pickup.respawn_timer = PICKUP_RESPAWN_TIME;
+			if (car->is_player)
+				App->audio->PlayFx(pickup_fx);
+		}
+	}
+	break;
 
 	default:
 		break;
@@ -324,6 +372,19 @@ void ModuleGame::CarPassedCheckpoint(Car* car, int checkpoint)
 	}
 }
 
+void ModuleGame::UpdatePickups(float dt)
+{
+	for (int i = 0; i < NUM_PICKUPS && i < MAX_PICKUPS; ++i)
+	{
+		if (pickups[i].active)
+			continue;
+
+		pickups[i].respawn_timer -= dt;
+		if (pickups[i].respawn_timer <= 0.0f)
+			pickups[i].active = true;
+	}
+}
+
 void ModuleGame::EndRace()
 {
 	// Final positions: the cars that finished first, then the others by how far they are
@@ -363,6 +424,11 @@ void ModuleGame::ChangeState(GameState new_state)
 		// Old marks are not from this race
 		skidmark_count = 0;
 		skidmark_next = 0;
+		for (int i = 0; i < NUM_PICKUPS && i < MAX_PICKUPS; ++i)
+		{
+			pickups[i].active = true;
+			pickups[i].respawn_timer = 0.0f;
+		}
 		App->player->PrepareRace(selected_model);
 		UpdatePositions();
 		// Music of the race, starts while the countdown runs (same as the reference project)
@@ -461,6 +527,7 @@ void ModuleGame::UpdateCountdown()
 void ModuleGame::UpdateRace()
 {
 	UpdatePositions();
+	UpdatePickups(GetFrameTime());
 
 	// Player finished a lap: lap sound (the lap itself is counted by #19)
 	int laps = App->player->car.laps_done;

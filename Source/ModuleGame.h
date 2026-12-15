@@ -28,6 +28,18 @@ struct Skidmark
 	float angle;
 };
 
+// Size of the pickups array (the track has NUM_PICKUPS, see TrackData.h)
+#define MAX_PICKUPS 8
+
+// Nitro bottle on the track. It comes back some seconds after somebody takes it
+struct Pickup
+{
+	int x;
+	int y;
+	bool active;
+	float respawn_timer;
+};
+
 class ModuleGame : public Module
 {
 public:
@@ -63,6 +75,7 @@ private:
 	float GetRaceProgress(Car* car) const;
 	void UpdatePositions();
 	void EndRace();
+	void UpdatePickups(float dt);
 
 	void UpdateTitle();
 	void UpdateCountdown();
@@ -107,6 +120,8 @@ private:
 	Texture2D track_foreground;
 	Image track_mask;
 	std::vector<PhysBody*> track_bodies;
+	Pickup pickups[MAX_PICKUPS];
+	Texture2D nitro_texture;
 
 	uint32 countdown_fx;
 	// Sound of the GO at the end of the countdown

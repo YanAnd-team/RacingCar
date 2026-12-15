@@ -21,6 +21,7 @@
 #define NITRO_ACCEL       9.0f  // extra acceleration while boosting
 #define NITRO_TIME        1.2f
 #define START_NITRO       2
+#define MAX_NITRO         3
 
 // Air drag: F = -m * DRAG * |v| * v, always against the motion
 // Top speed is where the engine and the drag + floor friction are equal:
@@ -239,6 +240,15 @@ bool Car::StartNitro()
 
 	nitro_charges--;
 	boost_timer = NITRO_TIME;
+	return true;
+}
+
+bool Car::AddNitro()
+{
+	if (nitro_charges >= MAX_NITRO)
+		return false;
+
+	nitro_charges++;
 	return true;
 }
 
