@@ -190,12 +190,81 @@ void ModuleGame::OnCollision(PhysBody* bodyA, PhysBody* bodyB)
 	}
 }
 
-Car* ModuleGame::FindCar(PhysBody* body) const
+Car* ModuleGame::GetCar(int index) const
 {
-	if (App->player->car.pbody == body)
+	if (index == 0)
 		return &App->player->car;
 
+	// No AI cars yet (#24)
 	return NULL;
+}
+
+Car* ModuleGame::FindCar(PhysBody* body) const
+{
+	for (int i = 0; i < NUM_CARS; ++i)
+	{
+		Car* car = GetCar(i);
+		if (car != NULL && car->pbody == body)
+			return car;
+	}
+	return NULL;
+}
+
+// How far a car is in the race: checkpoints passed + a fraction to the next one
+float ModuleGame::GetRaceProgress(Car* car) const
+{
+	// Cars that finished are always first, in the order they crossed the line
+	if (car->finished)
+		return 1000.0f - car->finish_order;
+
+	int next = car->next_checkpoint;
+	int prev = (next + NUM_CHECKPOINTS - 1) % NUM_CHECKPOINTS;
+
+	float prev_x = (checkpoint_lines[prev][0] + checkpoint_lines[prev][2]) / 2.0f;
+	float prev_y = (checkpoint_lines[prev][1] + checkpoint_lines[prev][3]) / 2.0f;
+	float next_x = (checkpoint_lines[next][0] + checkpoint_lines[next][2]) / 2.0f;
+	float next_y = (checkpoint_lines[next][1] + checkpoint_lines[next][3]) / 2.0f;
+
+	Vector2 pos = car->GetPositionPixels();
+
+	float total = sqrtf((next_x - prev_x) * (next_x - prev_x) + (next_y - prev_y) * (next_y - prev_y));
+	float left = sqrtf((next_x - pos.x) * (next_x - pos.x) + (next_y - pos.y) * (next_y - pos.y));
+
+	float fraction = 1.0f - left / total;
+	if (fraction < 0.0f)
+		fraction = 0.0f;
+	if (fraction > 0.99f)
+		fraction = 0.99f;
+
+	return car->checkpoints_passed + fraction;
+}
+
+void ModuleGame::UpdatePositions()
+{
+	float progress[NUM_CARS];
+	for (int i = 0; i < NUM_CARS; ++i)
+	{
+		Car* car = GetCar(i);
+		progress[i] = (car != NULL) ? GetRaceProgress(car) : -1.0f;
+	}
+
+	for (int i = 0; i < NUM_CARS; ++i)
+	{
+		Car* car = GetCar(i);
+		if (car == NULL)
+			continue;
+
+		int position = 1;
+		for (int j = 0; j < NUM_CARS; ++j)
+		{
+			if (j == i || GetCar(j) == NULL)
+				continue;
+
+			if (progress[j] > progress[i] || (progress[j] == progress[i] && j < i))
+				position++;
+		}
+		car->position = position;
+	}
 }
 
 void ModuleGame::CarPassedCheckpoint(Car* car, int checkpoint)
@@ -256,6 +325,7 @@ void ModuleGame::ChangeState(GameState new_state)
 		skidmark_count = 0;
 		skidmark_next = 0;
 		App->player->PrepareRace(selected_model);
+		UpdatePositions();
 		// Music of the race, starts while the countdown runs (same as the reference project)
 		App->audio->PlayMusic("Assets/Audio/Music/race_theme.mp3");
 		break;
@@ -351,6 +421,8 @@ void ModuleGame::UpdateCountdown()
 
 void ModuleGame::UpdateRace()
 {
+	UpdatePositions();
+
 	// Player finished a lap: lap sound (the lap itself is counted by #19)
 	int laps = App->player->car.laps_done;
 	if (laps > last_laps_done)

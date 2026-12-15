@@ -49,6 +49,8 @@ public:
 	void AddSkidmark(float x, float y, float angle);
 	// Reads the mask of the track: true if (x, y) in pixels is grass
 	bool IsGrass(int x, int y) const;
+	// 0 is the player, 1..NUM_AI_CARS the AI
+	Car* GetCar(int index) const;
 	// The cars use these textures to draw themselves
 	Texture2D car_textures[NUM_CAR_MODELS];
 private:
@@ -57,6 +59,8 @@ private:
 	void CreateTrackBodies();
 	Car* FindCar(PhysBody* body) const;
 	void CarPassedCheckpoint(Car* car, int checkpoint);
+	float GetRaceProgress(Car* car) const;
+	void UpdatePositions();
 
 	void UpdateTitle();
 	void UpdateCountdown();
