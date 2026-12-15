@@ -181,4 +181,26 @@ unsigned int ModuleAudio::LoadLoop(const char* path)
 	}
 
 	return ret;
+}void ModuleAudio::PlayLoop(unsigned int id)
+{
+	if (id < loop_count && !IsMusicStreamPlaying(loops[id]))
+		PlayMusicStream(loops[id]);
+}
+
+void ModuleAudio::StopLoop(unsigned int id)
+{
+	if (id < loop_count)
+		StopMusicStream(loops[id]);
+}
+
+void ModuleAudio::SetLoopVolume(unsigned int id, float volume)
+{
+	if (id < loop_count)
+		SetMusicVolume(loops[id], volume);
+}
+
+void ModuleAudio::SetLoopPitch(unsigned int id, float pitch)
+{
+	if (id < loop_count)
+		SetMusicPitch(loops[id], pitch);
 }
