@@ -67,9 +67,9 @@ void Car::Create(Application* app, int car_model, int x, int y, Module* listener
 
 	const CarModel& m = car_models[model];
 
-	// A box with the size of the car
-// TODO: collision filter (category / mask) when ColliderType is in the project (#2)
-	pbody = App->physics->CreateRectangle(x, y, m.width / 2, m.height / 2);
+	// A box with the size of the car. Cars collide with walls, other cars and sensors
+	pbody = App->physics->CreateRectangle(x, y, m.width / 2, m.height / 2, CATEGORY_CAR, CATEGORY_WALL | CATEGORY_CAR | CATEGORY_SENSOR);
+	pbody->type = ColliderType::CAR;
 	pbody->listener = listener;
 
 	b2Fixture* fixture = pbody->body->GetFixtureList();

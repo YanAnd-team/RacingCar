@@ -330,6 +330,9 @@ PhysBody* ModulePhysics::CreateRectangleSensor(int x, int y, int half_width, int
 	b2FixtureDef fixture;
 	fixture.shape = &box;
 	fixture.isSensor = true;
+	// Sensors only care about cars
+	fixture.filter.categoryBits = CATEGORY_SENSOR;
+	fixture.filter.maskBits = CATEGORY_CAR;
 	b->CreateFixture(&fixture);
 
 	pbody->body = b;

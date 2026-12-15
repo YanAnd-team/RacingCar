@@ -10,10 +10,6 @@ class PhysBody;
 // Cars we can choose. All of them use the same physics, only the sprite and the size change
 #define NUM_CAR_MODELS 6
 
-// TODO: remove when NUM_LAPS is in Globals.h (#1)
-#ifndef NUM_LAPS
-#define NUM_LAPS 3
-#endif
 struct CarModel
 {
 	const char* name;
