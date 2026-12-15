@@ -21,6 +21,11 @@
 // ENGINE_ACCEL = DRAG * v^2 + mu * g   ->   v_max = sqrt((ENGINE_ACCEL - mu * g) / DRAG)
 // v_max = sqrt((8 - 0.1 * 9.8) / 0.064) = 10.5 m/s (about 523 pixels/s)
 #define DRAG 0.064f
+
+// Steering
+#define MAX_TURN_RATE   2.8f  // rad/s at full speed
+#define FULL_TURN_SPEED 3.0f  // under this speed the car turns less (a stopped car can't turn)
+#define STEER_RESPONSE  0.25f // 0..1, how fast the angular velocity goes to the one we want
 const CarModel car_models[NUM_CAR_MODELS] = {
 	{ "RED LIGHTNING", "Assets/Sprites/Cars/car_red.png", 30, 56 },
 	{ "ROADSTER", "Assets/Sprites/Cars/car_roadster.png", 30, 56 },
