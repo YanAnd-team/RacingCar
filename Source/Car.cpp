@@ -91,7 +91,16 @@ void Car::ResetRace()
 }
 void Car::FixedUpdate(float dt)
 {
-	// The forces will go here: engine, brakes, drag, friction, steering...
+	b2Body* b = pbody->body;
+	float mass = b->GetMass();
+	b2Vec2 right = b->GetWorldVector(b2Vec2(1.0f, 0.0f));
+
+	// 1. Tyres: they roll forward but they don't want to slide sideways.
+	// The impulse that removes all the sideways speed: J = -m * v_side
+	b2Vec2 velocity = b->GetLinearVelocity();
+	float side_speed = b2Dot(velocity, right);
+	float side_impulse = -mass * side_speed;
+	b->ApplyLinearImpulseToCenter(side_impulse * right, true);
 }
 void Car::Draw() const
 {
