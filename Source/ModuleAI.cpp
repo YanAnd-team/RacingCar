@@ -14,6 +14,11 @@
 // How much the AI turns for an angle (steer = angle * gain)
 #define STEER_GAIN 2.5f
 
+// Corners: if the next waypoint makes a turn bigger than this (radians) the AI lifts the throttle
+#define SHARP_TURN 0.9f
+#define CORNER_DISTANCE 350.0f
+#define CORNER_SPEED 8.5f
+
 ModuleAI::ModuleAI(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	for (int i = 0; i < NUM_AI_CARS; ++i)
@@ -141,5 +146,18 @@ void ModuleAI::Drive(int index)
 	if (car.steer > 1.0f) car.steer = 1.0f;
 	if (car.steer < -1.0f) car.steer = -1.0f;
 
+	// How much the path turns at the target
+	float path_length = sqrtf(path_x * path_x + path_y * path_y);
+	float turn_cos = (dir_x * path_x + dir_y * path_y) / path_length;
+	if (turn_cos > 1.0f) turn_cos = 1.0f;
+	if (turn_cos < -1.0f) turn_cos = -1.0f;
+	float turn = acosf(turn_cos);
+
+	float speed = car.GetForwardSpeed();
+
 	car.throttle = 1.0f;
+	if (fabsf(angle) > 1.0f && speed > 5.0f)
+		car.brake = true; // looking the wrong way: brake
+	else if (dist < CORNER_DISTANCE && turn > SHARP_TURN && speed > CORNER_SPEED)
+		car.throttle = 0.0f; // corner coming: lift
 }
