@@ -2,6 +2,7 @@
 #include "Application.h"
 #include "ModuleRender.h"
 #include "ModulePhysics.h"
+#include "ModuleGame.h"
 #include "Car.h"
 
 #include <math.h>
@@ -90,14 +91,11 @@ void Car::FixedUpdate(float dt)
 }
 void Car::Draw() const
 {
-	// For now a box with the size of the body, the sprite comes later
-	int x, y;
-	pbody->GetPosition(x, y);
-	const CarModel& m = car_models[model];
+	Vector2 pos = GetPositionPixels();
+	float angle = GetAngle() * RADTODEG;
+	const Texture2D& texture = App->scene_intro->car_textures[model];
 
-	Rectangle rect = { (float)x, (float)y, (float)m.width, (float)m.height };
-	Vector2 origin = { m.width / 2.0f, m.height / 2.0f };
-	DrawRectanglePro(rect, origin, pbody->GetRotation() * RADTODEG, RED);
+	App->renderer->DrawCentered(texture, pos.x, pos.y, angle);
 }
 
 void Car::GetPosition(int& x, int& y) const
