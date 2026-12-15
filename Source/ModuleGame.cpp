@@ -42,6 +42,8 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	state = GameState::TITLE;
 	selected_model = 0;
 	final_time = 0.0;
+	// -1 = no time yet
+	best_lap = -1.0;
 	countdown_last_beep = -1;
 	countdown_fx = 0;
 	go_fx = 0;	
@@ -213,7 +215,15 @@ void ModuleGame::CarPassedCheckpoint(Car* car, int checkpoint)
 	if (checkpoint != 0 || car->checkpoints_passed == 1)
 		return;
 
+	double now = race_timer.ReadSec();
+	double lap_time = now - car->lap_start_time;
+
+	car->lap_times[car->laps_done] = lap_time;
 	car->laps_done++;
+	car->lap_start_time = now;
+
+	if (car->is_player && (best_lap < 0.0 || lap_time < best_lap))
+		best_lap = lap_time;
 }
 
 GameState ModuleGame::GetState() const
@@ -434,14 +444,6 @@ void ModuleGame::DrawHUD() const
 	if (player->finished)
 		lap_time = 0.0;
 
-	// Best lap of this race: the fastest of the laps done so far
-	double best_lap = -1.0;
-	for (int i = 0; i < player->laps_done; ++i)
-	{
-		if (best_lap < 0.0 || player->lap_times[i] < best_lap)
-			best_lap = player->lap_times[i];
-	}
-	
 	const char* time_text = TextFormat("TIME  %s", TimeText(race_time));
 	App->fonts->DrawText(time_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(time_text, 32), 20, 32, WHITE);
 
@@ -452,13 +454,7 @@ void ModuleGame::DrawHUD() const
 	Color best_color = YELLOW;
 	if (player->laps_done > 0 && race_time - player->lap_start_time < BEST_FLASH_TIME)
 	{
-		bool new_best = true;
-		double last_lap = player->lap_times[player->laps_done - 1];
-		for (int i = 0; i < player->laps_done - 1; ++i)
-		{
-			if (player->lap_times[i] < last_lap)
-				new_best = false;
-		}
+		bool new_best = player->lap_times[player->laps_done - 1] == best_lap;
 		if (new_best && ((int)((race_time - player->lap_start_time) * 8.0) % 2 == 0))
 			best_color = ORANGE;
 	}

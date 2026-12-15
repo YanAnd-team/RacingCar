@@ -79,6 +79,8 @@ private:
 	// Time of the whole race, starts at GO
 	Timer race_timer;
 	double final_time;
+	// Best lap of this session (no save file: it is lost when the game is closed)
+	double best_lap;
 	// Tyre marks of drifting cars: circular buffer, the newest overwrites the oldest
 	Skidmark skidmarks[MAX_SKIDMARKS];
 	int skidmark_count;
