@@ -157,3 +157,26 @@ void ModulePlayer::UpdateCamera()
 		App->audio->StopLoop(skid_loop);
 	}
 }
+void ModulePlayer::OnCollision(PhysBody* bodyA, PhysBody* bodyB)
+{
+	if (bodyB == NULL)
+		return;
+
+	// Sensors (checkpoints, pickups...) are not hits
+	b2Fixture* fixture = bodyB->body->GetFixtureList();
+	while (fixture != NULL)
+	{
+		if (fixture->IsSensor())
+			return;
+		fixture = fixture->GetNext();
+	}
+
+	b2Vec2 relative = bodyA->body->GetLinearVelocity() - bodyB->body->GetLinearVelocity();
+
+	// Some time between sounds, sliding along a wall touches many segments of the chain
+	if (relative.Length() > IMPACT_MIN_SPEED && GetTime() - last_impact_time > 0.25)
+	{
+		App->audio->PlayFx(impact_fx);
+		last_impact_time = GetTime();
+	}
+}
