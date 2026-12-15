@@ -70,7 +70,10 @@ bool ModuleGame::Start()
 	// Countdown sounds: a beep for 3, 2, 1 and another one for GO
 	countdown_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_beep.wav");
 	go_fx = App->audio->LoadFx("Assets/Audio/Fx/countdown_go.wav");
-
+	// Lap sound, nitro pickup and boost (pickup and boost will play once #30 and #31 exist)
+	lap_fx = App->audio->LoadFx("Assets/Audio/Fx/lap_complete.wav");
+	pickup_fx = App->audio->LoadFx("Assets/Audio/Fx/nitro_pickup.wav");
+	boost_fx = App->audio->LoadFx("Assets/Audio/Fx/turbo.wav");
 	ChangeState(GameState::TITLE);
 
 	return true;
