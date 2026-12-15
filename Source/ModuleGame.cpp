@@ -108,8 +108,15 @@ void ModuleGame::ChangeState(GameState new_state)
 
 	switch (state)
 	{
+	case GameState::TITLE:
+		// Car back to the start grid, and the menu music
+		App->player->PrepareRace(selected_model);
+		App->audio->PlayMusic("Assets/Audio/Music/menu_theme.mp3");
+		break;
+
 	case GameState::COUNTDOWN:
 		countdown_last_beep = -1;
+		App->player->PrepareRace(selected_model);
 		break;
 
 	case GameState::RACE:
