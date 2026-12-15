@@ -176,7 +176,8 @@ void Car::Draw() const
 	Vector2 pos = GetPositionPixels();
 	float angle = GetAngle() * RADTODEG;
 	const Texture2D& texture = App->scene_intro->car_textures[model];
-
+	// Shadow: the same sprite in black, a bit to the bottom right
+	App->renderer->DrawCentered(texture, pos.x + 3.0f, pos.y + 4.0f, angle, Fade(BLACK, 0.35f));
 	App->renderer->DrawCentered(texture, pos.x, pos.y, angle);
 }
 
