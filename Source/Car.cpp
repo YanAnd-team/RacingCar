@@ -6,7 +6,10 @@
 #include "Car.h"
 
 #include <math.h>
-
+// Max sideways acceleration the tyres can give. If the car needs more, it drifts
+#define GRIP 22.0f
+// Sideways speed that leaves marks on the floor
+#define SKID_SPEED 1.5f
 const CarModel car_models[NUM_CAR_MODELS] = {
 	{ "RED LIGHTNING", "Assets/Sprites/Cars/car_red.png", 30, 56 },
 	{ "ROADSTER", "Assets/Sprites/Cars/car_roadster.png", 30, 56 },
@@ -84,6 +87,7 @@ void Car::ResetRace()
 	finish_time = 0.0;
 	finish_order = 0;
 	position = 0;
+	skidding = false;
 }
 void Car::FixedUpdate(float dt)
 {

@@ -73,7 +73,8 @@ public:
 	double finish_time;
 	int finish_order;       // 1 = first to cross the line
 	int position;           // current position in the race
-
+	// The tyres are sliding sideways (drift)
+	bool skidding;
 	PhysBody* pbody;
 	int model;
 
