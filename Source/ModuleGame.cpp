@@ -210,6 +210,13 @@ void ModuleGame::DrawTitle() const
 	DrawTexturePro(texture, Rectangle{ 0.0f, 0.0f, (float)texture.width, (float)texture.height },
 		Rectangle{ (float)cx, 320.0f, texture.width * scale, texture.height * scale },
 		Vector2{ texture.width * scale / 2.0f, texture.height * scale / 2.0f }, angle, WHITE);
+	// Name of the car between arrows
+	App->fonts->DrawTextCentered(TextFormat("<  %s  >", car_models[selected_model].name), cx, 452, 32, WHITE);
+	App->fonts->DrawTextCentered("A / D or LEFT / RIGHT to choose your car", cx, 500, 20, LIGHTGRAY);
+
+	// Blink so the player sees it
+	if ((int)(state_timer.ReadSec() * 2.0) % 2 == 0)
+		App->fonts->DrawTextCentered("PRESS ENTER TO RACE", cx, 548, 32, ORANGE);
 }
 
 void ModuleGame::DrawCountdown() const
