@@ -3,7 +3,7 @@
 #include "Globals.h"
 #include "Module.h"
 #include "Timer.h"
-
+#include "Car.h"
 class PhysBody;
 
 // Flow of a race: TITLE -> COUNTDOWN -> RACE -> RESULTS -> TITLE
@@ -31,7 +31,8 @@ public:
 	GameState GetState() const;
 	// Cars only accept input while racing
 	bool IsRacing() const;
-
+	// The cars use these textures to draw themselves
+	Texture2D car_textures[NUM_CAR_MODELS];
 private:
 
 	void ChangeState(GameState new_state);

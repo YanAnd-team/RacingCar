@@ -35,7 +35,9 @@ bool ModuleGame::Start()
 	LOG("Loading game assets");
 
 	App->renderer->SetBackgroundColor(Color{ 40, 120, 60, 255 });
-
+	// Load the sprites of the 6 cars
+	for (int i = 0; i < NUM_CAR_MODELS; ++i)
+		car_textures[i] = LoadTexture(car_models[i].texture_path);
 	// Placeholder sound until we choose the real ones
 	countdown_fx = App->audio->LoadFx("Assets/bonus.wav");
 
@@ -48,7 +50,8 @@ bool ModuleGame::Start()
 bool ModuleGame::CleanUp()
 {
 	LOG("Unloading game");
-
+	for (int i = 0; i < NUM_CAR_MODELS; ++i)
+		UnloadTexture(car_textures[i]);
 	// Sounds are owned and unloaded by ModuleAudio
 
 	return true;
