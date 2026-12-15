@@ -46,3 +46,22 @@ update_status ModulePlayer::Update()
 {
 	return UPDATE_CONTINUE;
 }
+void ModulePlayer::ReadInput()
+{
+	// Start from zero: no key = no throttle and no steering
+	car.throttle = 0.0f;
+	car.brake = false;
+	car.steer = 0.0f;
+
+	// No control before GO and after the finish line (the car just rolls)
+	if (!App->scene_intro->IsRacing() || car.finished)
+		return;
+
+	// The car accelerates by itself, like in Pixel Wheels
+	car.throttle = 1.0f;
+
+	if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))
+		car.steer -= 1.0f;
+	if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT))
+		car.steer += 1.0f;
+}
