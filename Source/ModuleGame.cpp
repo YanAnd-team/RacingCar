@@ -16,7 +16,26 @@
 
 #define GRID_CELL 100
 #define GRID_HALF_SIZE 2000
+// 75.432 -> "01:15.432". Negative = no time yet
+static const char* TimeText(double seconds)
+{
+	if (seconds < 0.0)
+		return "--:--.---";
 
+	int minutes = (int)(seconds / 60.0);
+	double rest = seconds - minutes * 60.0;
+	return TextFormat("%02d:%06.3f", minutes, rest);
+}
+
+// Names for the HUD: 1 -> "1st", 2 -> "2nd"...
+static const char* PositionText(int position)
+{
+	if (position == 1) return "1st";
+	if (position == 2) return "2nd";
+	if (position == 3) return "3rd";
+	if (position >= 4) return TextFormat("%dth", position);
+	return "-";
+}
 ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	state = GameState::TITLE;
@@ -40,9 +59,6 @@ bool ModuleGame::Start()
 	// Load the sprites of the 6 cars
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		car_textures[i] = LoadTexture(car_models[i].texture_path);
-	// Load the sprites of the 6 cars
-	for (int i = 0; i < NUM_CAR_MODELS; ++i)
-		car_textures[i] = LoadTexture(car_models[i].texture_path);
 	// Icon of the lap counter in the HUD
 	lap_icon = LoadTexture("Assets/GUI/lap_icon.png");
 	// Countdown sounds: a beep for 3, 2, 1 and another one for GO
@@ -58,8 +74,6 @@ bool ModuleGame::Start()
 bool ModuleGame::CleanUp()
 {
 	LOG("Unloading game");
-	for (int i = 0; i < NUM_CAR_MODELS; ++i)
-		UnloadTexture(car_textures[i]);
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		UnloadTexture(car_textures[i]);
 	UnloadTexture(lap_icon);
