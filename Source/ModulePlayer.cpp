@@ -64,4 +64,6 @@ void ModulePlayer::ReadInput()
 		car.steer -= 1.0f;
 	if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT))
 		car.steer += 1.0f;
+	if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
+		car.brake = true;
 }
