@@ -10,10 +10,6 @@ class PhysBody;
 // Cars we can choose. All of them use the same physics, only the sprite and the size change
 #define NUM_CAR_MODELS 6
 
-// TODO: remove when NUM_LAPS is in Globals.h (#1)
-#ifndef NUM_LAPS
-#define NUM_LAPS 3
-#endif
 struct CarModel
 {
 	const char* name;
@@ -44,6 +40,13 @@ public:
 	void FixedUpdate(float dt);
 	// World space
 	void Draw() const;
+	// Returns true if the nitro started (to play the sound)
+	bool StartNitro();
+	// Nitro pickup. Returns false if the car already has the max
+	bool AddNitro();
+	// Called by ModuleGame when the car touches a boost pad (inside the contact callback!)
+	void HitBoostPad();
+	bool IsBoosting() const;
 
 	void GetPosition(int& x, int& y) const;
 	Vector2 GetPositionPixels() const;
@@ -75,11 +78,15 @@ public:
 	int position;           // current position in the race
 	// The tyres are sliding sideways (drift)
 	bool skidding;
+	bool on_grass;
+	int nitro_charges;
+	float boost_timer;      // seconds of extra power left
 	PhysBody* pbody;
 	int model;
 
 private:
 	// Counts physics steps while drifting, to not leave a mark every step
 	int skid_counter;
+	bool pending_boost;
 	Application* App;
 };

@@ -7,7 +7,10 @@
 
 #include <math.h>
 // Max sideways acceleration the tyres can give. If the car needs more, it drifts
-#define GRIP 22.0f
+#define ROAD_GRIP  22.0f
+#define GRASS_GRIP 10.0f
+// Multiplies the floor friction of ModulePhysics (road = 1)
+#define GRASS_FRICTION 12.0f
 // Sideways speed that leaves marks on the floor
 #define SKID_SPEED 1.5f
 // Engine and brakes
@@ -15,6 +18,12 @@
 #define BRAKE_ACCEL       14.0f
 #define REVERSE_ACCEL     5.0f
 #define MAX_REVERSE_SPEED 3.0f  // m/s, top speed when going backwards
+#define NITRO_ACCEL       9.0f  // extra acceleration while boosting
+#define NITRO_TIME        1.2f
+#define START_NITRO       2
+#define BOOST_PAD_SPEED   4.0f  // m/s added at once by a boost pad
+#define BOOST_PAD_TIME    0.5f
+#define MAX_NITRO         3
 
 // Air drag: F = -m * DRAG * |v| * v, always against the motion
 // Top speed is where the engine and the drag + floor friction are equal:
@@ -67,9 +76,9 @@ void Car::Create(Application* app, int car_model, int x, int y, Module* listener
 
 	const CarModel& m = car_models[model];
 
-	// A box with the size of the car
-// TODO: collision filter (category / mask) when ColliderType is in the project (#2)
-	pbody = App->physics->CreateRectangle(x, y, m.width / 2, m.height / 2);
+	// A box with the size of the car. Cars collide with walls, other cars and sensors
+	pbody = App->physics->CreateRectangle(x, y, m.width / 2, m.height / 2, CATEGORY_CAR, CATEGORY_WALL | CATEGORY_CAR | CATEGORY_SENSOR);
+	pbody->type = ColliderType::CAR;
 	pbody->listener = listener;
 
 	b2Fixture* fixture = pbody->body->GetFixtureList();
@@ -92,6 +101,8 @@ void Car::Teleport(int x, int y, float angle)
 	b->SetLinearVelocity(b2Vec2_zero);
 	b->SetAngularVelocity(0.0f);
 	b->SetAwake(true);
+	boost_timer = 0.0f;
+	pending_boost = false;
 }
 void Car::ResetRace()
 {
@@ -111,7 +122,11 @@ void Car::ResetRace()
 	finish_order = 0;
 	position = 0;
 	skidding = false;
+	on_grass = false;
 	skid_counter = 0;
+	nitro_charges = START_NITRO;
+	boost_timer = 0.0f;
+	pending_boost = false;
 }
 void Car::FixedUpdate(float dt)
 {
@@ -119,13 +134,30 @@ void Car::FixedUpdate(float dt)
 	float mass = b->GetMass();
 	b2Vec2 right = b->GetWorldVector(b2Vec2(1.0f, 0.0f));
 
+	int x, y;
+	GetPosition(x, y);
+	on_grass = App->scene_intro->IsGrass(x, y);
+
+	float grip = on_grass ? GRASS_GRIP : ROAD_GRIP;
+	float floor_friction = on_grass ? GRASS_FRICTION : 1.0f;
+
+	if (boost_timer > 0.0f)
+		boost_timer -= dt;
+
+	// Boost pad touched during the last step: impulse forward (J = m * dv)
+	if (pending_boost)
+	{
+		b->ApplyLinearImpulseToCenter(mass * BOOST_PAD_SPEED * GetForward(), true);
+		pending_boost = false;
+	}
+
 	// 1. Tyres: they roll forward but they don't want to slide sideways.
 	// The impulse that removes all the sideways speed: J = -m * v_side
 	b2Vec2 velocity = b->GetLinearVelocity();
 	float side_speed = b2Dot(velocity, right);
 	float side_impulse = -mass * side_speed;
 	// The tyres can only push so much in one step. If it's more, the car drifts
-	float max_impulse = mass * GRIP * dt;
+	float max_impulse = mass * grip * dt;
 	skidding = false;
 	if (fabsf(side_impulse) > max_impulse)
 	{
@@ -152,6 +184,8 @@ if (brake)
 else
 {
 	accel = ENGINE_ACCEL * throttle;
+	if (boost_timer > 0.0f)
+		accel += NITRO_ACCEL;
 }
 b2Vec2 force = mass * accel * forward;
 
@@ -160,7 +194,7 @@ float speed = velocity.Length();
 force += -mass * DRAG * speed * velocity;
 b->ApplyForceToCenter(force, true);
 // 4. Floor friction (rolling resistance), it needs the other forces of this step
-App->physics->ApplyFriction(pbody, force);
+App->physics->ApplyFriction(pbody, force, floor_friction);
 // 5. Steering: we want this angular velocity. Going backwards the steering is inverted, like a real car
 float turn = fabsf(forward_speed) / FULL_TURN_SPEED;
 if (turn > 1.0f)
@@ -172,7 +206,7 @@ float wanted = steer * MAX_TURN_RATE * turn;
 float angular_impulse = b->GetInertia() * (wanted - b->GetAngularVelocity()) * STEER_RESPONSE;
 b->ApplyAngularImpulse(angular_impulse, true);
 // 6. Marks of the rear tyres when drifting (not every step, it would be too many)
-if (skidding)
+if (skidding && !on_grass)
 {
 	skid_counter++;
 	if (skid_counter % 3 == 0)
@@ -197,7 +231,49 @@ void Car::Draw() const
 	const Texture2D& texture = App->scene_intro->car_textures[model];
 	// Shadow: the same sprite in black, a bit to the bottom right
 	App->renderer->DrawCentered(texture, pos.x + 3.0f, pos.y + 4.0f, angle, Fade(BLACK, 0.35f));
+
+	// Turbo flame behind the car (3 frames animation)
+	if (IsBoosting())
+	{
+		b2Vec2 forward = GetForward();
+		float back = car_models[model].height / 2.0f + 10.0f;
+		int frame = (int)(GetTime() * 15.0) % 3;
+		App->renderer->DrawCenteredFrame(App->scene_intro->turbo_flame, frame, 3, pos.x - forward.x * back, pos.y - forward.y * back, angle);
+	}
+
 	App->renderer->DrawCentered(texture, pos.x, pos.y, angle);
+}
+
+bool Car::StartNitro()
+{
+	if (nitro_charges <= 0 || boost_timer > 0.0f)
+		return false;
+
+	nitro_charges--;
+	boost_timer = NITRO_TIME;
+	return true;
+}
+
+void Car::HitBoostPad()
+{
+	// We can't touch the body inside the contact callback, FixedUpdate does it
+	pending_boost = true;
+	if (boost_timer < BOOST_PAD_TIME)
+		boost_timer = BOOST_PAD_TIME;
+}
+
+bool Car::AddNitro()
+{
+	if (nitro_charges >= MAX_NITRO)
+		return false;
+
+	nitro_charges++;
+	return true;
+}
+
+bool Car::IsBoosting() const
+{
+	return boost_timer > 0.0f;
 }
 
 void Car::GetPosition(int& x, int& y) const

@@ -94,6 +94,8 @@ bool ModuleAudio::PlayMusic(const char* path, float fade_time)
 	if (!IsMusicReady(music))
 	{
 		LOG("Cannot load music: %s", path);
+		UnloadMusicStream(music);
+		music = Music{ 0 };
 		return false;
 	}
 

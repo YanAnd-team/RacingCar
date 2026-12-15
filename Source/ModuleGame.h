@@ -4,6 +4,9 @@
 #include "Module.h"
 #include "Timer.h"
 #include "Car.h"
+
+#include <vector>
+
 class PhysBody;
 
 // Flow of a race: TITLE -> COUNTDOWN -> RACE -> RESULTS -> TITLE
@@ -25,6 +28,18 @@ struct Skidmark
 	float angle;
 };
 
+// Size of the pickups array (the track has NUM_PICKUPS, see TrackData.h)
+#define MAX_PICKUPS 8
+
+// Nitro bottle on the track. It comes back some seconds after somebody takes it
+struct Pickup
+{
+	int x;
+	int y;
+	bool active;
+	float respawn_timer;
+};
+
 class ModuleGame : public Module
 {
 public:
@@ -33,6 +48,7 @@ public:
 
 	bool Start() override;
 	update_status Update() override;
+	update_status PostUpdate() override;
 	void DrawUI() override;
 	bool CleanUp() override;
 
@@ -41,13 +57,31 @@ public:
 	GameState GetState() const;
 	// Cars only accept input while racing
 	bool IsRacing() const;
+	// Engines work during the race and in the results screen (the AI keeps driving)
+	bool CarsCanDrive() const;
 	// Leaves a tyre mark on the floor (the cars call it when they drift)
 	void AddSkidmark(float x, float y, float angle);
+	// Reads the mask of the track: true if (x, y) in pixels is grass
+	bool IsGrass(int x, int y) const;
+	// Puts a car after the last checkpoint it passed, looking to the next waypoint
+	void RespawnCar(Car* car);
+	// Returns the waypoint where a car respawns (the AI needs it to continue from there)
+	int GetRespawnWaypoint(const Car* car) const;
+	// 0 is the player, 1..NUM_AI_CARS the AI
+	Car* GetCar(int index) const;
 	// The cars use these textures to draw themselves
 	Texture2D car_textures[NUM_CAR_MODELS];
+	Texture2D turbo_flame;
 private:
 
 	void ChangeState(GameState new_state);
+	void CreateTrackBodies();
+	Car* FindCar(PhysBody* body) const;
+	void CarPassedCheckpoint(Car* car, int checkpoint);
+	float GetRaceProgress(Car* car) const;
+	void UpdatePositions();
+	void EndRace();
+	void UpdatePickups(float dt);
 
 	void UpdateTitle();
 	void UpdateCountdown();
@@ -59,8 +93,7 @@ private:
 	void DrawRace() const;
 	void DrawResults() const;
 	void DrawHUD() const;
-	// Placeholder until the track exists: shows that the camera works
-	void DrawWorldGrid() const;
+	void DrawMinimap(int x, int y) const;
 
 private:
 
@@ -72,6 +105,21 @@ private:
 	// Time of the whole race, starts at GO
 	Timer race_timer;
 	double final_time;
+	// Best lap of this session (no save file: it is lost when the game is closed)
+	double best_lap;
+	double best_race;
+	// Records beaten in the last race (shown in the results)
+	bool new_best_lap;
+	bool new_best_race;
+	// The race ended because the player was too slow
+	bool time_out;
+	bool player_won;
+	// How many cars crossed the finish line
+	int finished_count;
+	double first_finish_time;
+	// The player crossed the line: we wait a bit before the results
+	bool player_finished;
+	Timer finish_timer;
 	// Tyre marks of drifting cars: circular buffer, the newest overwrites the oldest
 	Skidmark skidmarks[MAX_SKIDMARKS];
 	int skidmark_count;
@@ -82,6 +130,13 @@ private:
 	int last_laps_done;
 	// Icon of the lap counter in the HUD
 	Texture2D lap_icon;
+	Texture2D track_background;
+	Texture2D track_foreground;
+	Texture2D track_minimap;
+	Image track_mask;
+	std::vector<PhysBody*> track_bodies;
+	Pickup pickups[MAX_PICKUPS];
+	Texture2D nitro_texture;
 
 	uint32 countdown_fx;
 	// Sound of the GO at the end of the countdown

@@ -5,6 +5,7 @@
 #include "ModuleAudio.h"
 #include "ModuleRender.h"
 #include "ModulePhysics.h"
+#include "TrackData.h"
 
 #include <math.h>
 // Camera: how far in front of the car it looks (seconds of movement) and how fast it follows
@@ -18,6 +19,7 @@
 ModulePlayer::ModulePlayer(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	impact_fx = 0;
+	nitro_fx = 0;
 	engine_loop = 0;
 	skid_loop = 0;
 	last_impact_time = 0.0;
@@ -32,6 +34,7 @@ bool ModulePlayer::Start()
 {
 	LOG("Loading player");	
 	impact_fx = App->audio->LoadFx("Assets/Audio/Fx/car_impact.wav");
+	nitro_fx = App->audio->LoadFx("Assets/Audio/Fx/turbo.wav");
 	engine_loop = App->audio->LoadLoop("Assets/Audio/Fx/engine_loop.ogg");
 	skid_loop = App->audio->LoadLoop("Assets/Audio/Fx/tire_skid_loop.ogg");
 	// First car of the list on the start grid, the title screen can change it
@@ -41,13 +44,16 @@ bool ModulePlayer::Start()
 
 void ModulePlayer::PrepareRace(int model)
 {
+	int x = start_slots[PLAYER_START_SLOT][0];
+	int y = start_slots[PLAYER_START_SLOT][1];
+
 	// Each model has a different size, so we need a new body when it changes
 	if (car.pbody == NULL || car.model != model)
 	{
 		car.Destroy();
-		// TEMPORARY: start position until the start grid exists (#18)
-		car.Create(App, model, 0, 0, this);
+		car.Create(App, model, x, y, this);
 	}
+	car.Teleport(x, y, 0.0f);
 	car.ResetRace();
 	car.name = "YOU";
 	car.is_player = true;
@@ -106,6 +112,13 @@ void ModulePlayer::ReadInput()
 		car.steer += 1.0f;
 	if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
 		car.brake = true;
+
+	if (IsKeyPressed(KEY_SPACE) && car.StartNitro())
+		App->audio->PlayFx(nitro_fx);
+
+	// Stuck in a corner: back to the last checkpoint
+	if (IsKeyPressed(KEY_R))
+		App->scene_intro->RespawnCar(&car);
 }
 void ModulePlayer::UpdateCamera()
 {

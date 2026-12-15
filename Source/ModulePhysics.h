@@ -31,11 +31,28 @@
 #define METERS_TO_PIXELS(m) ((int) floor(PIXELS_PER_METER * (m)))
 #define PIXEL_TO_METERS(p)  ((float) METER_PER_PIXEL * (p))
 
+// TODO 6 (done): collision categories, one bit each
+// Walls use the default category (0x0001) because CreateChain does not change the filter
+#define CATEGORY_WALL   0x0001
+#define CATEGORY_CAR    0x0002
+#define CATEGORY_SENSOR 0x0004
+
+// What a body is. OnCollision uses it to know what touched what
+enum class ColliderType
+{
+	UNKNOWN,
+	WALL,
+	CAR,
+	CHECKPOINT,
+	BOOST_PAD,
+	PICKUP
+};
+
 // Small class to return to other modules to track position and rotation of physics bodies
 class PhysBody
 {
 public:
-	PhysBody() : body(NULL), listener(NULL)
+	PhysBody() : body(NULL), listener(NULL), type(ColliderType::UNKNOWN), index(0)
 	{}
 
 	void GetPosition(int& x, int& y) const;
@@ -47,6 +64,10 @@ public:
 	b2Body* body;
 	// Module that listens to the collisions of this body
 	Module* listener;
+
+	ColliderType type;
+	// Number of the checkpoint / pickup... (it depends on the type)
+	int index;
 };
 
 // Module --------------------------------------
@@ -72,12 +93,15 @@ public:
 	PhysBody* CreateCircle(int x, int y, int radius, float density = 1.0f, uint16 category = 0x0001, uint16 mask = 0xFFFF, int16 group = 0);
 	PhysBody* CreateRectangle(int x, int y, int half_width, int half_height, uint16 category = 0x0001, uint16 mask = 0xFFFF, int16 group = 0);
 	PhysBody* CreateRectangleSensor(int x, int y, int half_width, int half_height);
+	// Static line that detects what crosses it (we use it for the checkpoints)
+	PhysBody* CreateLineSensor(int x1, int y1, int x2, int y2);
 	PhysBody* CreateChain(int x, int y, const int* points, int size);
 
 	void DestroyBody(PhysBody* pbody);
 
 	// Top view friction against the floor. applied_force: the other forces on the body this frame (N)
-	void ApplyFriction(PhysBody* pbody, b2Vec2 applied_force);
+	// friction_multiplier: the floor changes the rolling (dynamic) friction, grass > road
+	void ApplyFriction(PhysBody* pbody, b2Vec2 applied_force, float friction_multiplier = 1.0f);
 
 	void BeginContact(b2Contact* contact) override;
 

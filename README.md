@@ -55,7 +55,7 @@ You race against 3 cars controlled by the AI, 3 laps. Finish first to win!
 ## Developers
 
  - Weihao Yan (yanweihao136699-art) - car physics, driving and camera, title screen, HUD, sound and music, tyre marks and debug tools
- - Renshengwuqu - track and colliders, checkpoints and laps, AI cars, nitro and pickups, minimap and results screen
+ - Yixiang Lu (Renshengwuqu) - track and colliders, checkpoints and laps, AI cars, nitro and pickups, minimap and results screen
 
 ## Credits
 

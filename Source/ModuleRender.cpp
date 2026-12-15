@@ -78,3 +78,14 @@ void ModuleRender::DrawCentered(Texture2D texture, float x, float y, float angle
 
 	DrawTexturePro(texture, source, dest, origin, angle, tint);
 }
+
+void ModuleRender::DrawCenteredFrame(Texture2D texture, int frame, int num_frames, float x, float y, float angle, Color tint, float scale) const
+{
+	float frame_width = (float)(texture.width / num_frames);
+
+	Rectangle source = { frame * frame_width, 0.0f, frame_width, (float)texture.height };
+	Rectangle dest = { x, y, frame_width * scale, texture.height * scale };
+	Vector2 origin = { frame_width * scale / 2.0f, texture.height * scale / 2.0f };
+
+	DrawTexturePro(texture, source, dest, origin, angle, tint);
+}

@@ -17,6 +17,8 @@ public:
 	// Same, centred horizontally on x
 	void DrawTextCentered(const char* text, int x, int y, int size, Color color) const;
 	int MeasureText(const char* text, int size) const;
+	void DrawTextShadow(const char* text, int x, int y, int size, Color color) const;
+	void DrawTextCenteredShadow(const char* text, int x, int y, int size, Color color) const;
 
 	Font GetFont() const;
 
