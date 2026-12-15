@@ -21,6 +21,9 @@ ModulePlayer::~ModulePlayer()
 bool ModulePlayer::Start()
 {
 	LOG("Loading player");
+	// TEMPORARY: start position until the start grid exists (#18)
+	car.Create(App, 0, 0, 0, this);
+	camera_target = car.GetPositionPixels();
 	return true;
 }
 
@@ -28,6 +31,7 @@ bool ModulePlayer::Start()
 bool ModulePlayer::CleanUp()
 {
 	LOG("Unloading player");
+	car.Destroy();
 	return true;
 }
 
