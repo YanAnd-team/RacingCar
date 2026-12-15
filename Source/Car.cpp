@@ -120,7 +120,20 @@ b2Vec2 forward = b->GetWorldVector(b2Vec2(0.0f, -1.0f));
 velocity = b->GetLinearVelocity();
 float forward_speed = b2Dot(velocity, forward);
 
-float accel = ENGINE_ACCEL * throttle;
+float accel = 0.0f;
+if (brake)
+{
+	// Brakes are stronger than the engine
+	if (forward_speed > 0.5f)
+		accel = -BRAKE_ACCEL;
+	// Stopped or rolling back: keep braking and the car reverses
+	else if (forward_speed > -MAX_REVERSE_SPEED)
+		accel = -REVERSE_ACCEL;
+}
+else
+{
+	accel = ENGINE_ACCEL * throttle;
+}
 b2Vec2 force = mass * accel * forward;
 b->ApplyForceToCenter(force, true);
 }
