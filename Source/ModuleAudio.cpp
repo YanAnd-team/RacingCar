@@ -8,6 +8,7 @@ ModuleAudio::ModuleAudio(Application* app, bool start_enabled) : Module(app, sta
 {
 	fx_count = 0;
 	music = Music{ 0 };
+	loop_count = 0;
 }
 
 // Destructor
@@ -31,7 +32,13 @@ bool ModuleAudio::Init()
 update_status ModuleAudio::Update()
 {
 	if (IsMusicReady(music))
-		UpdateMusicStream(music);
+		UpdateMusicStream(music);	
+	// The loops are streams too: feed them
+	for (unsigned int i = 0; i < loop_count; i++)
+	{
+		if (IsMusicStreamPlaying(loops[i]))
+			UpdateMusicStream(loops[i]);
+	}
 
 	return UPDATE_CONTINUE;
 }
