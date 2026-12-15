@@ -100,6 +100,15 @@ void ModuleGame::CreateTrackBodies()
 	PhysBody* inner = App->physics->CreateChain(0, 0, track_inner_fence, 18);
 	inner->type = ColliderType::WALL;
 	track_bodies.push_back(inner);
+
+	for (int i = 0; i < NUM_CHECKPOINTS; ++i)
+	{
+		PhysBody* line = App->physics->CreateLineSensor(checkpoint_lines[i][0], checkpoint_lines[i][1], checkpoint_lines[i][2], checkpoint_lines[i][3]);
+		line->type = ColliderType::CHECKPOINT;
+		line->index = i;
+		line->listener = this;
+		track_bodies.push_back(line);
+	}
 }
 
 // Unload assets
@@ -161,8 +170,50 @@ void ModuleGame::DrawUI()
 	}
 }
 
+// bodyA is always one of our sensors (we are its listener), bodyB the other body
 void ModuleGame::OnCollision(PhysBody* bodyA, PhysBody* bodyB)
 {
+	Car* car = FindCar(bodyB);
+	if (car == NULL)
+		return;
+
+	switch (bodyA->type)
+	{
+	case ColliderType::CHECKPOINT:
+		CarPassedCheckpoint(car, bodyA->index);
+		break;
+
+	default:
+		break;
+	}
+}
+
+Car* ModuleGame::FindCar(PhysBody* body) const
+{
+	if (App->player->car.pbody == body)
+		return &App->player->car;
+
+	return NULL;
+}
+
+void ModuleGame::CarPassedCheckpoint(Car* car, int checkpoint)
+{
+	if (state != GameState::RACE || car->laps_done >= NUM_LAPS)
+		return;
+
+	// Only the next one counts (going backwards or skipping a part of the track does nothing)
+	if (checkpoint != car->next_checkpoint)
+		return;
+
+	car->checkpoints_passed++;
+	car->last_checkpoint = checkpoint;
+	car->next_checkpoint = (checkpoint + 1) % NUM_CHECKPOINTS;
+
+	// The finish line. The first time is at the start (the grid is behind the line)
+	if (checkpoint != 0 || car->checkpoints_passed == 1)
+		return;
+
+	car->laps_done++;
 }
 
 GameState ModuleGame::GetState() const

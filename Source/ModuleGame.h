@@ -55,6 +55,8 @@ private:
 
 	void ChangeState(GameState new_state);
 	void CreateTrackBodies();
+	Car* FindCar(PhysBody* body) const;
+	void CarPassedCheckpoint(Car* car, int checkpoint);
 
 	void UpdateTitle();
 	void UpdateCountdown();
