@@ -14,6 +14,16 @@ enum class GameState
 	RACE,
 	RESULTS
 };
+// Old marks are replaced by the new ones
+#define MAX_SKIDMARKS 800
+
+// One tyre mark: where it is and how the car was turned when it was made
+struct Skidmark
+{
+	float x;
+	float y;
+	float angle;
+};
 
 class ModuleGame : public Module
 {
@@ -31,6 +41,8 @@ public:
 	GameState GetState() const;
 	// Cars only accept input while racing
 	bool IsRacing() const;
+	// Leaves a tyre mark on the floor (the cars call it when they drift)
+	void AddSkidmark(float x, float y, float angle);
 	// The cars use these textures to draw themselves
 	Texture2D car_textures[NUM_CAR_MODELS];
 private:
@@ -60,7 +72,10 @@ private:
 	// Time of the whole race, starts at GO
 	Timer race_timer;
 	double final_time;
-
+	// Tyre marks of drifting cars: circular buffer, the newest overwrites the oldest
+	Skidmark skidmarks[MAX_SKIDMARKS];
+	int skidmark_count;
+	int skidmark_next;
 	// Last countdown number that played its sound: 3, 2, 1, 0 = GO
 	int countdown_last_beep;	
 	// Laps the player had in the last frame, to notice a new lap
