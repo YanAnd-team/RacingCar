@@ -81,6 +81,7 @@ update_status ModulePlayer::FixedUpdate(float dt)
 update_status ModulePlayer::Update()
 {
 	car.Draw();
+	UpdateSounds();
 	UpdateCamera();
 
 	return UPDATE_CONTINUE;
@@ -124,4 +125,35 @@ void ModulePlayer::UpdateCamera()
 
 	// Round it: with half pixels the pixel art shakes
 	App->renderer->CenterCamera(Vector2{ roundf(camera_target.x), roundf(camera_target.y) });
+}void ModulePlayer::UpdateSounds()
+{
+	GameState state = App->scene_intro->GetState();
+	bool engine_on = (state == GameState::COUNTDOWN || state == GameState::RACE);
+
+	if (engine_on)
+	{
+		// Faster car = higher pitch
+		float ratio = car.GetSpeed() / ENGINE_SOUND_MAX_SPEED;
+		if (ratio > 1.5f)
+			ratio = 1.5f;
+
+		App->audio->PlayLoop(engine_loop);
+		App->audio->SetLoopPitch(engine_loop, 0.7f + ratio * 0.8f);
+		App->audio->SetLoopVolume(engine_loop, 0.5f);
+	}
+	else
+	{
+		App->audio->StopLoop(engine_loop);
+	}
+
+	// Tyres sliding on the floor
+	if (engine_on && car.skidding && car.GetSpeed() > 3.0f)
+	{
+		App->audio->PlayLoop(skid_loop);
+		App->audio->SetLoopVolume(skid_loop, 0.6f);
+	}
+	else
+	{
+		App->audio->StopLoop(skid_loop);
+	}
 }

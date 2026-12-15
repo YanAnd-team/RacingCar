@@ -24,7 +24,7 @@ private:
 
 	void ReadInput();
 	void UpdateCamera();
-
+	void UpdateSounds();
 	// Where the camera looks, it follows the car with a bit of delay
 	Vector2 camera_target;
 	// Sounds of the player
