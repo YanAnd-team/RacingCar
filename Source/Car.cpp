@@ -141,6 +141,10 @@ else
 	accel = ENGINE_ACCEL * throttle;
 }
 b2Vec2 force = mass * accel * forward;
+
+// 3. Air drag: always against the motion, it grows with the square of the speed
+float speed = velocity.Length();
+force += -mass * DRAG * speed * velocity;
 b->ApplyForceToCenter(force, true);
 }
 void Car::Draw() const
