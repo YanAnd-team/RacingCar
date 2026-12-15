@@ -25,6 +25,11 @@
 #define PICKUP_RESPAWN_TIME 8.0f
 #define PICKUP_HALF_SIZE 20
 
+// Minimap colours
+#define UI_YELLOW Color{ 254, 231, 97, 255 }
+#define UI_RED    Color{ 228, 59, 68, 255 }
+#define UI_DARK   Color{ 24, 20, 37, 255 }
+
 // Seconds the best lap flashes when it is a new record
 #define BEST_FLASH_TIME 1.5
 // 75.432 -> "01:15.432". Negative = no time yet
@@ -68,6 +73,7 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	skidmark_next = 0;
 	track_background = Texture2D{ 0 };
 	track_foreground = Texture2D{ 0 };
+	track_minimap = Texture2D{ 0 };
 	track_mask = Image{ 0 };
 	turbo_flame = Texture2D{ 0 };
 	nitro_texture = Texture2D{ 0 };
@@ -87,6 +93,7 @@ bool ModuleGame::Start()
 	App->renderer->SetBackgroundColor(Color{ 62, 137, 72, 255 });
 	track_background = LoadTexture("Assets/Screens/Gameplay/track_background.png");
 	track_foreground = LoadTexture("Assets/Screens/Gameplay/track_foreground.png");
+	track_minimap = LoadTexture("Assets/Screens/Gameplay/track_minimap.png");
 	// Image (CPU) and not a texture because we read its pixels
 	track_mask = LoadImage("Assets/Screens/Gameplay/track_mask.png");
 	if (track_mask.data == NULL)
@@ -172,6 +179,7 @@ bool ModuleGame::CleanUp()
 	UnloadTexture(lap_icon);
 	UnloadTexture(track_background);
 	UnloadTexture(track_foreground);
+	UnloadTexture(track_minimap);
 	UnloadImage(track_mask);
 	// Sounds are owned and unloaded by ModuleAudio
 
@@ -703,5 +711,34 @@ void ModuleGame::DrawHUD() const
 	{
 		const char* lap_row = TextFormat("L%d  %s", i + 1, TimeText(player->lap_times[i]));
 		App->fonts->DrawText(lap_row, SCREEN_WIDTH - 16 - App->fonts->MeasureText(lap_row, 16), 120 + i * 24, 16, LIGHTGRAY);
+	}
+
+	// Bottom right: minimap
+	DrawMinimap(SCREEN_WIDTH - track_minimap.width - 16, SCREEN_HEIGHT - track_minimap.height - 16);
+}
+
+void ModuleGame::DrawMinimap(int x, int y) const
+{
+	DrawRectangle(x - 4, y - 4, track_minimap.width + 8, track_minimap.height + 8, UI_DARK);
+	DrawTexture(track_minimap, x, y, WHITE);
+
+	// AI cars first so the player dot is on top
+	for (int i = NUM_CARS - 1; i >= 0; --i)
+	{
+		Car* car = GetCar(i);
+		Vector2 pos = car->GetPositionPixels();
+		int px = x + (int)pos.x / TRACK_MINIMAP_SCALE;
+		int py = y + (int)pos.y / TRACK_MINIMAP_SCALE;
+
+		if (car->is_player)
+		{
+			DrawCircle(px, py, 5.0f, UI_DARK);
+			DrawCircle(px, py, 4.0f, UI_YELLOW);
+		}
+		else
+		{
+			DrawCircle(px, py, 4.0f, UI_DARK);
+			DrawCircle(px, py, 3.0f, UI_RED);
+		}
 	}
 }

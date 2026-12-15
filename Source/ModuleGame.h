@@ -93,6 +93,7 @@ private:
 	void DrawRace() const;
 	void DrawResults() const;
 	void DrawHUD() const;
+	void DrawMinimap(int x, int y) const;
 
 private:
 
@@ -124,6 +125,7 @@ private:
 	Texture2D lap_icon;
 	Texture2D track_background;
 	Texture2D track_foreground;
+	Texture2D track_minimap;
 	Image track_mask;
 	std::vector<PhysBody*> track_bodies;
 	Pickup pickups[MAX_PICKUPS];
