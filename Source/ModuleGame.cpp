@@ -137,15 +137,20 @@ void ModuleGame::UpdateCountdown()
 	double elapsed = state_timer.ReadSec();
 
 	// 3, 2, 1 and then 0 = GO
+		// 3, 2, 1 and then 0 = GO
 	int number = COUNTDOWN_SECONDS - (int)elapsed;
-	if (number != countdown_last_beep)
+	// only 3, 2 and 1 beep, GO has its own sound
+	if (number != countdown_last_beep && number > 0)
 	{
 		countdown_last_beep = number;
 		App->audio->PlayFx(countdown_fx);
 	}
 
 	if (elapsed >= COUNTDOWN_SECONDS)
+	{
+		App->audio->PlayFx(go_fx);
 		ChangeState(GameState::RACE);
+	}
 }
 
 void ModuleGame::UpdateRace()
