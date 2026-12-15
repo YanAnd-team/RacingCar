@@ -27,4 +27,9 @@ private:
 
 	// Where the camera looks, it follows the car with a bit of delay
 	Vector2 camera_target;
+	// Sounds of the player
+	uint32 impact_fx;
+	unsigned int engine_loop;
+	unsigned int skid_loop;
+	double last_impact_time;
 };
