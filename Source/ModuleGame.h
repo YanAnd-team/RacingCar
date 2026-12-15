@@ -107,6 +107,13 @@ private:
 	double final_time;
 	// Best lap of this session (no save file: it is lost when the game is closed)
 	double best_lap;
+	double best_race;
+	// Records beaten in the last race (shown in the results)
+	bool new_best_lap;
+	bool new_best_race;
+	// The race ended because the player was too slow
+	bool time_out;
+	bool player_won;
 	// How many cars crossed the finish line
 	int finished_count;
 	double first_finish_time;

@@ -25,10 +25,13 @@
 #define PICKUP_RESPAWN_TIME 8.0f
 #define PICKUP_HALF_SIZE 20
 
-// Minimap colours
+// UI colours
 #define UI_YELLOW Color{ 254, 231, 97, 255 }
+#define UI_ORANGE Color{ 247, 118, 34, 255 }
 #define UI_RED    Color{ 228, 59, 68, 255 }
+#define UI_GREEN  Color{ 99, 199, 77, 255 }
 #define UI_DARK   Color{ 24, 20, 37, 255 }
+#define UI_GREY   Color{ 192, 203, 220, 255 }
 
 // Seconds the best lap flashes when it is a new record
 #define BEST_FLASH_TIME 1.5
@@ -59,6 +62,11 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	final_time = 0.0;
 	// -1 = no time yet
 	best_lap = -1.0;
+	best_race = -1.0;
+	new_best_lap = false;
+	new_best_race = false;
+	time_out = false;
+	player_won = false;
 	finished_count = 0;
 	first_finish_time = 0.0;
 	player_finished = false;
@@ -374,7 +382,10 @@ void ModuleGame::CarPassedCheckpoint(Car* car, int checkpoint)
 	car->lap_start_time = now;
 
 	if (car->is_player && (best_lap < 0.0 || lap_time < best_lap))
+	{
 		best_lap = lap_time;
+		new_best_lap = true;
+	}
 
 	if (car->laps_done >= NUM_LAPS)
 	{
@@ -411,6 +422,16 @@ void ModuleGame::EndRace()
 {
 	// Final positions: the cars that finished first, then the others by how far they are
 	UpdatePositions();
+
+	Car* player = GetCar(0);
+	player_won = player->finished && player->position == 1;
+
+	if (player->finished && (best_race < 0.0 || player->finish_time < best_race))
+	{
+		best_race = player->finish_time;
+		new_best_race = true;
+	}
+
 	ChangeState(GameState::RESULTS);
 }
 
@@ -449,6 +470,10 @@ void ModuleGame::ChangeState(GameState new_state)
 		finished_count = 0;
 		first_finish_time = 0.0;
 		player_finished = false;
+		time_out = false;
+		player_won = false;
+		new_best_lap = false;
+		new_best_race = false;
 		// Old marks are not from this race
 		skidmark_count = 0;
 		skidmark_next = 0;
@@ -471,7 +496,7 @@ void ModuleGame::ChangeState(GameState new_state)
 	case GameState::RESULTS:
 		final_time = race_timer.ReadSec();
 		// Won the race = victory music, otherwise back to the menu music
-		if (App->player->car.position == 1)
+		if (player_won)
 			App->audio->PlayMusic("Assets/Audio/Music/victory_theme.mp3");
 		else
 			App->audio->PlayMusic("Assets/Audio/Music/menu_theme.mp3");
@@ -595,12 +620,16 @@ void ModuleGame::UpdateRace()
 	else if (finished_count > 0 && race_timer.ReadSec() - first_finish_time > TIME_OUT_SECONDS)
 	{
 		// Too slow: the race ends without the player
+		time_out = true;
 		EndRace();
 	}
 }
 
 void ModuleGame::UpdateResults()
 {
+	// The AI keeps driving behind the results
+	UpdatePickups(GetFrameTime());
+
 	if (IsKeyPressed(KEY_ENTER))
 		ChangeState(GameState::TITLE);
 }
@@ -659,10 +688,53 @@ void ModuleGame::DrawResults() const
 {
 	const int cx = SCREEN_WIDTH / 2;
 
-	DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.6f));
-	App->fonts->DrawTextCentered("FINISH", cx, SCREEN_HEIGHT / 3, 80, WHITE);
-	App->fonts->DrawTextCentered(TextFormat("Time  %.3f s", final_time), cx, SCREEN_HEIGHT / 2, 40, YELLOW);
-	App->fonts->DrawTextCentered("Press ENTER to go back", cx, SCREEN_HEIGHT / 2 + 80, 30, LIGHTGRAY);
+	Car* player = &App->player->car;
+
+	DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(UI_DARK, 0.7f));
+
+	if (player_won)
+		App->fonts->DrawTextCenteredShadow("YOU WIN!", cx, 48, 80, UI_YELLOW);
+	else
+		App->fonts->DrawTextCenteredShadow("YOU LOSE", cx, 48, 80, UI_RED);
+
+	if (time_out)
+		App->fonts->DrawTextCenteredShadow("TIME OUT - you didn't finish", cx, 144, 16, UI_GREY);
+	else
+		App->fonts->DrawTextCenteredShadow(TextFormat("POSITION %d/%d", player->position, NUM_CARS), cx, 140, 32, WHITE);
+
+	// Ranking, sorted by position
+	int y = 210;
+	for (int pos = 1; pos <= NUM_CARS; ++pos)
+	{
+		for (int i = 0; i < NUM_CARS; ++i)
+		{
+			Car* car = GetCar(i);
+			if (car->position != pos)
+				continue;
+
+			Color color = car->is_player ? UI_YELLOW : WHITE;
+			const char* time = car->finished ? TimeText(car->finish_time) : "DNF";
+			App->fonts->DrawTextShadow(TextFormat("%d.", pos), 300, y, 32, color);
+			App->fonts->DrawTextShadow(car->name, 380, y, 32, color);
+			App->fonts->DrawTextShadow(time, 980 - App->fonts->MeasureText(time, 32), y, 32, color);
+			y += 44;
+		}
+	}
+
+	// Left column: lap times of the player. Right column: best times of the session
+	y += 16;
+	for (int i = 0; i < player->laps_done; ++i)
+		App->fonts->DrawTextShadow(TextFormat("LAP %d   %s", i + 1, TimeText(player->lap_times[i])), 380, y + i * 24, 16, UI_GREY);
+
+	App->fonts->DrawTextShadow(TextFormat("BEST LAP  %s", TimeText(best_lap)), 700, y, 16, UI_YELLOW);
+	App->fonts->DrawTextShadow(TextFormat("BEST RACE %s", TimeText(best_race)), 700, y + 24, 16, UI_YELLOW);
+	if (new_best_lap)
+		App->fonts->DrawTextShadow("NEW BEST LAP!", 700, y + 48, 16, UI_GREEN);
+	if (new_best_race)
+		App->fonts->DrawTextShadow("NEW BEST RACE!", 700, y + 72, 16, UI_GREEN);
+
+	if ((int)(state_timer.ReadSec() * 2.0) % 2 == 0)
+		App->fonts->DrawTextCenteredShadow("PRESS ENTER TO CONTINUE", cx, SCREEN_HEIGHT - 72, 32, UI_ORANGE);
 }
 void ModuleGame::DrawHUD() const
 {
