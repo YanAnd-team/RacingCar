@@ -67,6 +67,18 @@ int ModuleFonts::MeasureText(const char* text, int size) const
 	return (int)MeasureTextEx(font, text, (float)size, size * UI_FONT_SPACING).x;
 }
 
+void ModuleFonts::DrawTextShadow(const char* text, int x, int y, int size, Color color) const
+{
+	int offset = size / 8;
+	DrawText(text, x + offset, y + offset, size, Color{ 24, 20, 37, 255 });
+	DrawText(text, x, y, size, color);
+}
+
+void ModuleFonts::DrawTextCenteredShadow(const char* text, int x, int y, int size, Color color) const
+{
+	DrawTextShadow(text, x - MeasureText(text, size) / 2, y, size, color);
+}
+
 Font ModuleFonts::GetFont() const
 {
 	return font;

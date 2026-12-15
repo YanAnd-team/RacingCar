@@ -15,6 +15,12 @@
 // Seconds GO stays on screen once the race has started
 #define GO_DISPLAY_TIME 1.0
 
+// Seconds of "FINISH!" before the results screen
+#define FINISH_DELAY 2.5
+
+// When the first car finishes, the player has this time to finish too
+#define TIME_OUT_SECONDS 40.0
+
 // Seconds the best lap flashes when it is a new record
 #define BEST_FLASH_TIME 1.5
 // 75.432 -> "01:15.432". Negative = no time yet
@@ -44,6 +50,9 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	final_time = 0.0;
 	// -1 = no time yet
 	best_lap = -1.0;
+	finished_count = 0;
+	first_finish_time = 0.0;
+	player_finished = false;
 	countdown_last_beep = -1;
 	countdown_fx = 0;
 	go_fx = 0;	
@@ -269,7 +278,7 @@ void ModuleGame::UpdatePositions()
 
 void ModuleGame::CarPassedCheckpoint(Car* car, int checkpoint)
 {
-	if (state != GameState::RACE || car->laps_done >= NUM_LAPS)
+	if (state != GameState::RACE || car->finished)
 		return;
 
 	// Only the next one counts (going backwards or skipping a part of the track does nothing)
@@ -293,6 +302,30 @@ void ModuleGame::CarPassedCheckpoint(Car* car, int checkpoint)
 
 	if (car->is_player && (best_lap < 0.0 || lap_time < best_lap))
 		best_lap = lap_time;
+
+	if (car->laps_done >= NUM_LAPS)
+	{
+		car->finished = true;
+		car->finish_time = now;
+		finished_count++;
+		car->finish_order = finished_count;
+
+		if (finished_count == 1)
+			first_finish_time = now;
+
+		if (car->is_player)
+		{
+			player_finished = true;
+			finish_timer.Start();
+		}
+	}
+}
+
+void ModuleGame::EndRace()
+{
+	// Final positions: the cars that finished first, then the others by how far they are
+	UpdatePositions();
+	ChangeState(GameState::RESULTS);
 }
 
 GameState ModuleGame::GetState() const
@@ -321,6 +354,9 @@ void ModuleGame::ChangeState(GameState new_state)
 	case GameState::COUNTDOWN:
 		countdown_last_beep = -1;
 		last_laps_done = 0;
+		finished_count = 0;
+		first_finish_time = 0.0;
+		player_finished = false;
 		// Old marks are not from this race
 		skidmark_count = 0;
 		skidmark_next = 0;
@@ -428,9 +464,17 @@ void ModuleGame::UpdateRace()
 	if (laps > last_laps_done)
 		App->audio->PlayFx(lap_fx);
 	last_laps_done = laps;
-	// TEMPORARY: no laps yet, ENTER ends the race
-	if (IsKeyPressed(KEY_ENTER))
-		ChangeState(GameState::RESULTS);
+
+	if (player_finished)
+	{
+		if (finish_timer.ReadSec() >= FINISH_DELAY)
+			EndRace();
+	}
+	else if (finished_count > 0 && race_timer.ReadSec() - first_finish_time > TIME_OUT_SECONDS)
+	{
+		// Too slow: the race ends without the player
+		EndRace();
+	}
 }
 
 void ModuleGame::UpdateResults()
@@ -480,7 +524,13 @@ void ModuleGame::DrawRace() const
 	if (state_timer.ReadSec() < GO_DISPLAY_TIME)
 		App->fonts->DrawTextCentered("GO!", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 3, 140, GREEN);
 
-	App->fonts->DrawText("ENTER: finish (temporary)", 20, SCREEN_HEIGHT - 40, 20, LIGHTGRAY);
+	if (player_finished)
+		App->fonts->DrawTextCenteredShadow("FINISH!", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 3, 96, YELLOW);
+	else if (finished_count > 0)
+	{
+		double left = TIME_OUT_SECONDS - (race_timer.ReadSec() - first_finish_time);
+		App->fonts->DrawTextCenteredShadow(TextFormat("HURRY UP! %d", (int)left + 1), SCREEN_WIDTH / 2, 100, 32, RED);
+	}
 }
 
 void ModuleGame::DrawResults() const

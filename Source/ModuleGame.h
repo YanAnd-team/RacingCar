@@ -61,6 +61,7 @@ private:
 	void CarPassedCheckpoint(Car* car, int checkpoint);
 	float GetRaceProgress(Car* car) const;
 	void UpdatePositions();
+	void EndRace();
 
 	void UpdateTitle();
 	void UpdateCountdown();
@@ -85,6 +86,12 @@ private:
 	double final_time;
 	// Best lap of this session (no save file: it is lost when the game is closed)
 	double best_lap;
+	// How many cars crossed the finish line
+	int finished_count;
+	double first_finish_time;
+	// The player crossed the line: we wait a bit before the results
+	bool player_finished;
+	Timer finish_timer;
 	// Tyre marks of drifting cars: circular buffer, the newest overwrites the oldest
 	Skidmark skidmarks[MAX_SKIDMARKS];
 	int skidmark_count;
