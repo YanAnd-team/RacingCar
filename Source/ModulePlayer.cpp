@@ -34,16 +34,28 @@ bool ModulePlayer::CleanUp()
 	car.Destroy();
 	return true;
 }
+// Before the physics steps of this frame: the controls are ready for them
+update_status ModulePlayer::PreUpdate()
+{
+	ReadInput();
+
+	return UPDATE_CONTINUE;
+}
 
 // Physics: apply forces here, once per physics step
 update_status ModulePlayer::FixedUpdate(float dt)
 {
+	car.FixedUpdate(dt);
+
 	return UPDATE_CONTINUE;
 }
 
 // Input that is not physics and drawing (world space)
 update_status ModulePlayer::Update()
 {
+	car.Draw();
+	UpdateCamera();
+
 	return UPDATE_CONTINUE;
 }
 void ModulePlayer::ReadInput()
