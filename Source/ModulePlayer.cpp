@@ -30,7 +30,10 @@ ModulePlayer::~ModulePlayer()
 // Load assets
 bool ModulePlayer::Start()
 {
-	LOG("Loading player");
+	LOG("Loading player");	
+	impact_fx = App->audio->LoadFx("Assets/Audio/Fx/car_impact.wav");
+	engine_loop = App->audio->LoadLoop("Assets/Audio/Fx/engine_loop.ogg");
+	skid_loop = App->audio->LoadLoop("Assets/Audio/Fx/tire_skid_loop.ogg");
 	// First car of the list on the start grid, the title screen can change it
 	PrepareRace(0);
 	return true;
