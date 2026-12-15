@@ -255,7 +255,6 @@ void ModuleGame::DrawRace() const
 	if (state_timer.ReadSec() < GO_DISPLAY_TIME)
 		App->fonts->DrawTextCentered("GO!", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 3, 140, GREEN);
 
-	App->fonts->DrawText(TextFormat("TIME  %.3f", race_timer.ReadSec()), SCREEN_WIDTH - 260, 20, 30, WHITE);
 	App->fonts->DrawText("ENTER: finish (temporary)", 20, SCREEN_HEIGHT - 40, 20, LIGHTGRAY);
 }
 
@@ -299,6 +298,12 @@ void ModuleGame::DrawHUD() const
 		if (best_lap < 0.0 || player->lap_times[i] < best_lap)
 			best_lap = player->lap_times[i];
 	}
+	
+	const char* time_text = TextFormat("TIME  %s", TimeText(race_time));
+	App->fonts->DrawText(time_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(time_text, 32), 20, 32, WHITE);
+
+	const char* lap_text = TextFormat("LAP   %s", TimeText(lap_time));
+	App->fonts->DrawText(lap_text, SCREEN_WIDTH - 16 - App->fonts->MeasureText(lap_text, 16), 64, 16, WHITE);
 }
 
 void ModuleGame::DrawWorldGrid() const
