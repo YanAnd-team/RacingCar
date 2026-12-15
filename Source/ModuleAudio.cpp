@@ -54,7 +54,13 @@ bool ModuleAudio::CleanUp()
 		UnloadSound(fx[i]);
 	}
 	fx_count = 0;
-
+	// Unload loops
+	for (unsigned int i = 0; i < loop_count; i++)
+	{
+		StopMusicStream(loops[i]);
+		UnloadMusicStream(loops[i]);
+	}
+	loop_count = 0;
     // Unload music
 	if (IsMusicReady(music))
 	{
