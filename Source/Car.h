@@ -79,6 +79,7 @@ public:
 	int model;
 
 private:
-
+	// Counts physics steps while drifting, to not leave a mark every step
+	int skid_counter;
 	Application* App;
 };

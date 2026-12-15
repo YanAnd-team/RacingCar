@@ -111,6 +111,7 @@ void Car::ResetRace()
 	finish_order = 0;
 	position = 0;
 	skidding = false;
+	skid_counter = 0;
 }
 void Car::FixedUpdate(float dt)
 {
