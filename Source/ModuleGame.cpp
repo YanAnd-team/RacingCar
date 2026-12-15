@@ -222,6 +222,11 @@ void ModuleGame::UpdateCountdown()
 
 void ModuleGame::UpdateRace()
 {
+	// Player finished a lap: lap sound (the lap itself is counted by #19)
+	int laps = App->player->car.laps_done;
+	if (laps > last_laps_done)
+		App->audio->PlayFx(lap_fx);
+	last_laps_done = laps;
 	// TEMPORARY: no laps yet, ENTER ends the race
 	if (IsKeyPressed(KEY_ENTER))
 		ChangeState(GameState::RESULTS);
