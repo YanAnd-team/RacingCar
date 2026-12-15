@@ -496,6 +496,28 @@ bool ModuleGame::IsGrass(int x, int y) const
 	return c.g > 128;
 }
 
+int ModuleGame::GetRespawnWaypoint(const Car* car) const
+{
+	// Still before the finish line at the start: the waypoint before the line
+	if (car->checkpoints_passed == 0)
+		return NUM_WAYPOINTS - 1;
+
+	return checkpoint_respawn_waypoint[car->last_checkpoint];
+}
+
+void ModuleGame::RespawnCar(Car* car)
+{
+	int wp = GetRespawnWaypoint(car);
+	int next = (wp + 1) % NUM_WAYPOINTS;
+
+	// Look to the next waypoint. Angle 0 is up, so angle = atan2(dx, -dy)
+	float dx = (float)(ai_waypoints[next][0] - ai_waypoints[wp][0]);
+	float dy = (float)(ai_waypoints[next][1] - ai_waypoints[wp][1]);
+	float angle = atan2f(dx, -dy);
+
+	car->Teleport(ai_waypoints[wp][0], ai_waypoints[wp][1], angle);
+}
+
 // States --------------------------------------------------------------
 
 void ModuleGame::UpdateTitle()

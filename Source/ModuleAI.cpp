@@ -19,10 +19,14 @@
 #define CORNER_DISTANCE 350.0f
 #define CORNER_SPEED 8.5f
 
+#define STUCK_SPEED 1.0f
+#define STUCK_TIME 1.0f
+#define REVERSE_TIME 0.8f
+
 ModuleAI::ModuleAI(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
 	for (int i = 0; i < NUM_AI_CARS; ++i)
-		drivers[i] = AIDriver{ 0, 0.0f, 0.0f };
+		drivers[i] = AIDriver{ 0, 0.0f, 0.0f, 0.0f, 0.0f, 0 };
 }
 
 ModuleAI::~ModuleAI()
@@ -68,8 +72,12 @@ void ModuleAI::PrepareRace(int player_model)
 		cars[i].name = car_models[model].name;
 		cars[i].is_player = false;
 
-		drivers[i].target = 0;
-		NewOffset(drivers[i]);
+		AIDriver& d = drivers[i];
+		d.target = 0;
+		d.stuck_timer = 0.0f;
+		d.reverse_timer = 0.0f;
+		d.stuck_count = 0;
+		NewOffset(d);
 	}
 }
 
@@ -77,7 +85,7 @@ update_status ModuleAI::FixedUpdate(float dt)
 {
 	for (int i = 0; i < NUM_AI_CARS; ++i)
 	{
-		Drive(i);
+		Drive(i, dt);
 		cars[i].FixedUpdate(dt);
 	}
 
@@ -99,7 +107,7 @@ void ModuleAI::NewOffset(AIDriver& driver)
 }
 
 // Writes the controls of one AI car (throttle, brake, steer), like a player with a keyboard
-void ModuleAI::Drive(int index)
+void ModuleAI::Drive(int index, float dt)
 {
 	Car& car = cars[index];
 	AIDriver& d = drivers[index];
@@ -160,4 +168,40 @@ void ModuleAI::Drive(int index)
 		car.brake = true; // looking the wrong way: brake
 	else if (dist < CORNER_DISTANCE && turn > SHARP_TURN && speed > CORNER_SPEED)
 		car.throttle = 0.0f; // corner coming: lift
+
+	// Stuck against a wall or another car: go backwards for a moment
+	if (d.reverse_timer > 0.0f)
+	{
+		d.reverse_timer -= dt;
+		car.throttle = 0.0f;
+		car.brake = true;       // stopped + brake = reverse
+		car.steer = -car.steer; // going backwards the steering is the opposite
+		return;
+	}
+
+	if (fabsf(speed) < STUCK_SPEED)
+		d.stuck_timer += dt;
+	else
+		d.stuck_timer = 0.0f;
+
+	if (speed > 5.0f)
+		d.stuck_count = 0;
+
+	if (d.stuck_timer > STUCK_TIME)
+	{
+		d.stuck_timer = 0.0f;
+		d.stuck_count++;
+
+		if (d.stuck_count >= 3)
+		{
+			// Really stuck: back to the track like the R key of the player
+			App->scene_intro->RespawnCar(&car);
+			d.target = (App->scene_intro->GetRespawnWaypoint(&car) + 1) % NUM_WAYPOINTS;
+			d.stuck_count = 0;
+		}
+		else
+		{
+			d.reverse_timer = REVERSE_TIME;
+		}
+	}
 }

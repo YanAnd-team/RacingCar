@@ -10,6 +10,10 @@ struct AIDriver
 	int target;          // waypoint where it is going
 	float offset_x;      // random offset added to the waypoint, so the cars don't drive in a line
 	float offset_y;
+
+	float stuck_timer;   // time almost stopped
+	float reverse_timer; // time left going backwards to get out
+	int stuck_count;     // if it gets stuck too many times we respawn it
 };
 
 // Opponents. They use the same Car as the player, only the controls come from here
@@ -33,7 +37,7 @@ public:
 
 private:
 
-	void Drive(int index);
+	void Drive(int index, float dt);
 	void NewOffset(AIDriver& driver);
 
 	AIDriver drivers[NUM_AI_CARS];

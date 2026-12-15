@@ -63,6 +63,10 @@ public:
 	void AddSkidmark(float x, float y, float angle);
 	// Reads the mask of the track: true if (x, y) in pixels is grass
 	bool IsGrass(int x, int y) const;
+	// Puts a car after the last checkpoint it passed, looking to the next waypoint
+	void RespawnCar(Car* car);
+	// Returns the waypoint where a car respawns (the AI needs it to continue from there)
+	int GetRespawnWaypoint(const Car* car) const;
 	// 0 is the player, 1..NUM_AI_CARS the AI
 	Car* GetCar(int index) const;
 	// The cars use these textures to draw themselves
