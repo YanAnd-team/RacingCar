@@ -5,6 +5,7 @@
 #include "ModuleAudio.h"
 #include "ModuleRender.h"
 #include "ModulePhysics.h"
+#include "TrackData.h"
 
 #include <math.h>
 // Camera: how far in front of the car it looks (seconds of movement) and how fast it follows
@@ -41,13 +42,16 @@ bool ModulePlayer::Start()
 
 void ModulePlayer::PrepareRace(int model)
 {
+	int x = start_slots[PLAYER_START_SLOT][0];
+	int y = start_slots[PLAYER_START_SLOT][1];
+
 	// Each model has a different size, so we need a new body when it changes
 	if (car.pbody == NULL || car.model != model)
 	{
 		car.Destroy();
-		// TEMPORARY: start position until the start grid exists (#18)
-		car.Create(App, model, 0, 0, this);
+		car.Create(App, model, x, y, this);
 	}
+	car.Teleport(x, y, 0.0f);
 	car.ResetRace();
 	car.name = "YOU";
 	car.is_player = true;
