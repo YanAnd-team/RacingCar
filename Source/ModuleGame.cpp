@@ -268,6 +268,23 @@ void ModuleGame::DrawResults() const
 	App->fonts->DrawTextCentered(TextFormat("Time  %.3f s", final_time), cx, SCREEN_HEIGHT / 2, 40, YELLOW);
 	App->fonts->DrawTextCentered("Press ENTER to go back", cx, SCREEN_HEIGHT / 2 + 80, 30, LIGHTGRAY);
 }
+void ModuleGame::DrawHUD() const
+{
+	Car* player = &App->player->car;
+
+	// Top left: lap icon and lap counter
+	DrawTexturePro(lap_icon, Rectangle{ 0.0f, 0.0f, (float)lap_icon.width, (float)lap_icon.height },
+		Rectangle{ 16.0f, 14.0f, lap_icon.width * 2.0f, lap_icon.height * 2.0f }, Vector2{ 0.0f, 0.0f }, 0.0f, WHITE);
+
+	int lap = player->laps_done + 1;
+	if (lap > NUM_LAPS)
+		lap = NUM_LAPS;
+	App->fonts->DrawText(TextFormat("LAP %d/%d", lap, NUM_LAPS), 64, 20, 32, WHITE);
+
+	// Position in the race
+	App->fonts->DrawText("POS", 16, 72, 16, LIGHTGRAY);
+	App->fonts->DrawText(PositionText(player->position), 72, 64, 48, YELLOW);
+}
 
 void ModuleGame::DrawWorldGrid() const
 {
