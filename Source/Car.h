@@ -32,9 +32,19 @@ public:
 	void Create(Application* app, int car_model, int x, int y, Module* listener);
 	void Destroy();
 
+	// Moves the car without physics (start grid, respawn). angle in radians, 0 = looking up
+	void Teleport(int x, int y, float angle);
 	// World space
 	void Draw() const;
 
+	void GetPosition(int& x, int& y) const;
+	Vector2 GetPositionPixels() const;
+	float GetAngle() const;
+	// m/s. Forward speed is negative when going backwards
+	float GetSpeed() const;
+	float GetForwardSpeed() const;
+	// Unit vector where the front of the car looks
+	b2Vec2 GetForward() const;
 public:
 
 	PhysBody* pbody;

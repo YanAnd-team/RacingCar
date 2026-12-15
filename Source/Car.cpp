@@ -33,9 +33,9 @@ void Car::Create(Application* app, int car_model, int x, int y, Module* listener
 
 	const CarModel& m = car_models[model];
 
-	// A box with the size of the car. Cars collide with walls, other cars and sensors
-	pbody = App->physics->CreateRectangle(x, y, m.width / 2, m.height / 2, CATEGORY_CAR, CATEGORY_WALL | CATEGORY_CAR | CATEGORY_SENSOR);
-	pbody->type = ColliderType::CAR;
+	// A box with the size of the car
+// TODO: collision filter (category / mask) when ColliderType is in the project (#2)
+	pbody = App->physics->CreateRectangle(x, y, m.width / 2, m.height / 2);
 	pbody->listener = listener;
 
 	b2Fixture* fixture = pbody->body->GetFixtureList();
@@ -51,7 +51,14 @@ void Car::Destroy()
 		pbody = NULL;
 	}
 }
-
+void Car::Teleport(int x, int y, float angle)
+{
+	b2Body* b = pbody->body;
+	b->SetTransform(b2Vec2(PIXEL_TO_METERS(x), PIXEL_TO_METERS(y)), angle);
+	b->SetLinearVelocity(b2Vec2_zero);
+	b->SetAngularVelocity(0.0f);
+	b->SetAwake(true);
+}
 void Car::Draw() const
 {
 	// For now a box with the size of the body, the sprite comes later
@@ -62,4 +69,36 @@ void Car::Draw() const
 	Rectangle rect = { (float)x, (float)y, (float)m.width, (float)m.height };
 	Vector2 origin = { m.width / 2.0f, m.height / 2.0f };
 	DrawRectanglePro(rect, origin, pbody->GetRotation() * RADTODEG, RED);
+}
+
+void Car::GetPosition(int& x, int& y) const
+{
+	pbody->GetPosition(x, y);
+}
+
+Vector2 Car::GetPositionPixels() const
+{
+	b2Vec2 p = pbody->body->GetPosition();
+	return Vector2{ PIXELS_PER_METER * p.x, PIXELS_PER_METER * p.y };
+}
+
+float Car::GetAngle() const
+{
+	return pbody->GetRotation();
+}
+
+float Car::GetSpeed() const
+{
+	return pbody->body->GetLinearVelocity().Length();
+}
+
+float Car::GetForwardSpeed() const
+{
+	return b2Dot(pbody->body->GetLinearVelocity(), GetForward());
+}
+
+b2Vec2 Car::GetForward() const
+{
+	// The sprite looks up, so the front of the car is local (0, -1)
+	return pbody->body->GetWorldVector(b2Vec2(0.0f, -1.0f));
 }
