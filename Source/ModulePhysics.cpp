@@ -17,9 +17,10 @@ ModulePhysics::ModulePhysics(Application* app, bool start_enabled) : Module(app,
 	// The game must be playable without debug information: F1 turns it on
 	debug = false;
 
-	// No floor friction by default: each body decides its own (see ApplyFriction)
-	static_friction = 0.0f;
-	dynamic_friction = 0.1f;
+	// Friction of the tyres against the road. Each body multiplies the dynamic one by its floor (see ApplyFriction)
+	// Rolling resistance of a car is small, the engine force has to be bigger than the static one to start
+	static_friction = 0.05f;
+	dynamic_friction = 0.03f;
 }
 
 // Destructor
@@ -160,7 +161,8 @@ void ModulePhysics::DrawDebugShapes() const
 
 					v1 = b->GetWorldPoint(shape->m_vertex1);
 					v2 = b->GetWorldPoint(shape->m_vertex2);
-					DrawLine(METERS_TO_PIXELS(v1.x), METERS_TO_PIXELS(v1.y), METERS_TO_PIXELS(v2.x), METERS_TO_PIXELS(v2.y), BLUE);
+					// The checkpoints are edge sensors: yellow like the other sensors
+					DrawLineEx(Vector2{ (float)METERS_TO_PIXELS(v1.x), (float)METERS_TO_PIXELS(v1.y) }, Vector2{ (float)METERS_TO_PIXELS(v2.x), (float)METERS_TO_PIXELS(v2.y) }, 3.0f, sensor ? YELLOW : BLUE);
 				}
 				break;
 
@@ -334,6 +336,34 @@ PhysBody* ModulePhysics::CreateRectangleSensor(int x, int y, int half_width, int
 	return pbody;
 }
 
+// Static segment that detects overlaps (a trigger line)
+PhysBody* ModulePhysics::CreateLineSensor(int x1, int y1, int x2, int y2)
+{
+	PhysBody* pbody = new PhysBody();
+
+	b2BodyDef body;
+	body.type = b2_staticBody;
+	body.position.Set(0.0f, 0.0f);
+	body.userData.pointer = reinterpret_cast<uintptr_t>(pbody);
+	
+	b2Body* b = world->CreateBody(&body);
+	
+	// The body is at (0, 0) so the vertices are already world coordinates
+	b2EdgeShape line;
+	line.SetTwoSided(b2Vec2(PIXEL_TO_METERS(x1), PIXEL_TO_METERS(y1)), b2Vec2(PIXEL_TO_METERS(x2), PIXEL_TO_METERS(y2)));
+	
+	b2FixtureDef fixture;
+	fixture.shape = &line;
+	fixture.isSensor = true;
+	fixture.filter.categoryBits = CATEGORY_SENSOR;
+	fixture.filter.maskBits = CATEGORY_CAR;
+	b->CreateFixture(&fixture);
+	
+	pbody->body = b;
+	
+	return pbody;
+}
+
 // size is the number of ints, not vertices
 PhysBody* ModulePhysics::CreateChain(int x, int y, const int* points, int size)
 {
@@ -382,9 +412,14 @@ void ModulePhysics::DestroyBody(PhysBody* pbody)
 // Top view friction against the floor
 // Static: the body is at rest. It holds the applied force up to mu_s * N
 // Dynamic: the body slides. Constant force mu_k * N, opposite to the velocity
-void ModulePhysics::ApplyFriction(PhysBody* pbody, b2Vec2 applied_force)
+void ModulePhysics::ApplyFriction(PhysBody* pbody, b2Vec2 applied_force, float friction_multiplier)
 {
 	b2Body* b = pbody->body;
+
+	// Only the dynamic friction changes with the floor. We tried both, but with a big static
+// friction on the grass a stopped car could not start again (or go backwards out of a wall)
+	float mu_static = static_friction;
+	float mu_dynamic = dynamic_friction * friction_multiplier;
 
 	float mass = b->GetMass();
 	float normal = mass * GRAVITY_Z; // N = m * g
@@ -396,7 +431,7 @@ void ModulePhysics::ApplyFriction(PhysBody* pbody, b2Vec2 applied_force)
 	if (velocity.Length() < 0.01f)
 	{
 		// Holds while the applied force is not too big
-		if (applied_force.Length() <= static_friction * normal)
+		if (applied_force.Length() <= mu_static * normal)
 		{
 			b->ApplyForceToCenter(-applied_force, true);
 			return;
@@ -412,7 +447,7 @@ void ModulePhysics::ApplyFriction(PhysBody* pbody, b2Vec2 applied_force)
 	direction.Normalize();
 
 	// Dynamic friction
-	b2Vec2 friction = -dynamic_friction * normal * direction;
+	b2Vec2 friction = -mu_dynamic * normal * direction;
 
 	// Friction stops a body, it never pushes it backwards
 	b2Vec2 next_velocity = velocity + (PHYSICS_DT / mass) * (applied_force + friction);
