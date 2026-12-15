@@ -47,6 +47,8 @@ public:
 	bool IsRacing() const;
 	// Leaves a tyre mark on the floor (the cars call it when they drift)
 	void AddSkidmark(float x, float y, float angle);
+	// Reads the mask of the track: true if (x, y) in pixels is grass
+	bool IsGrass(int x, int y) const;
 	// The cars use these textures to draw themselves
 	Texture2D car_textures[NUM_CAR_MODELS];
 private:
@@ -87,6 +89,7 @@ private:
 	Texture2D lap_icon;
 	Texture2D track_background;
 	Texture2D track_foreground;
+	Image track_mask;
 	std::vector<PhysBody*> track_bodies;
 
 	uint32 countdown_fx;

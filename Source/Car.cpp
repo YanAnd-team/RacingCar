@@ -7,7 +7,10 @@
 
 #include <math.h>
 // Max sideways acceleration the tyres can give. If the car needs more, it drifts
-#define GRIP 22.0f
+#define ROAD_GRIP  22.0f
+#define GRASS_GRIP 10.0f
+// Multiplies the floor friction of ModulePhysics (road = 1)
+#define GRASS_FRICTION 12.0f
 // Sideways speed that leaves marks on the floor
 #define SKID_SPEED 1.5f
 // Engine and brakes
@@ -111,6 +114,7 @@ void Car::ResetRace()
 	finish_order = 0;
 	position = 0;
 	skidding = false;
+	on_grass = false;
 	skid_counter = 0;
 }
 void Car::FixedUpdate(float dt)
@@ -119,13 +123,20 @@ void Car::FixedUpdate(float dt)
 	float mass = b->GetMass();
 	b2Vec2 right = b->GetWorldVector(b2Vec2(1.0f, 0.0f));
 
+	int x, y;
+	GetPosition(x, y);
+	on_grass = App->scene_intro->IsGrass(x, y);
+
+	float grip = on_grass ? GRASS_GRIP : ROAD_GRIP;
+	float floor_friction = on_grass ? GRASS_FRICTION : 1.0f;
+
 	// 1. Tyres: they roll forward but they don't want to slide sideways.
 	// The impulse that removes all the sideways speed: J = -m * v_side
 	b2Vec2 velocity = b->GetLinearVelocity();
 	float side_speed = b2Dot(velocity, right);
 	float side_impulse = -mass * side_speed;
 	// The tyres can only push so much in one step. If it's more, the car drifts
-	float max_impulse = mass * GRIP * dt;
+	float max_impulse = mass * grip * dt;
 	skidding = false;
 	if (fabsf(side_impulse) > max_impulse)
 	{
@@ -160,7 +171,7 @@ float speed = velocity.Length();
 force += -mass * DRAG * speed * velocity;
 b->ApplyForceToCenter(force, true);
 // 4. Floor friction (rolling resistance), it needs the other forces of this step
-App->physics->ApplyFriction(pbody, force);
+App->physics->ApplyFriction(pbody, force, floor_friction);
 // 5. Steering: we want this angular velocity. Going backwards the steering is inverted, like a real car
 float turn = fabsf(forward_speed) / FULL_TURN_SPEED;
 if (turn > 1.0f)
@@ -172,7 +183,7 @@ float wanted = steer * MAX_TURN_RATE * turn;
 float angular_impulse = b->GetInertia() * (wanted - b->GetAngularVelocity()) * STEER_RESPONSE;
 b->ApplyAngularImpulse(angular_impulse, true);
 // 6. Marks of the rear tyres when drifting (not every step, it would be too many)
-if (skidding)
+if (skidding && !on_grass)
 {
 	skid_counter++;
 	if (skid_counter % 3 == 0)

@@ -71,6 +71,7 @@ public:
 	int position;           // current position in the race
 	// The tyres are sliding sideways (drift)
 	bool skidding;
+	bool on_grass;
 	PhysBody* pbody;
 	int model;
 

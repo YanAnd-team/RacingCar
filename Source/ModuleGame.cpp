@@ -53,6 +53,7 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	skidmark_next = 0;
 	track_background = Texture2D{ 0 };
 	track_foreground = Texture2D{ 0 };
+	track_mask = Image{ 0 };
 }
 
 ModuleGame::~ModuleGame()
@@ -67,6 +68,10 @@ bool ModuleGame::Start()
 	App->renderer->SetBackgroundColor(Color{ 62, 137, 72, 255 });
 	track_background = LoadTexture("Assets/Screens/Gameplay/track_background.png");
 	track_foreground = LoadTexture("Assets/Screens/Gameplay/track_foreground.png");
+	// Image (CPU) and not a texture because we read its pixels
+	track_mask = LoadImage("Assets/Screens/Gameplay/track_mask.png");
+	if (track_mask.data == NULL)
+		LOG("Cannot load the track mask!");
 	// Load the sprites of the 6 cars
 	for (int i = 0; i < NUM_CAR_MODELS; ++i)
 		car_textures[i] = LoadTexture(car_models[i].texture_path);
@@ -109,6 +114,7 @@ bool ModuleGame::CleanUp()
 	UnloadTexture(lap_icon);
 	UnloadTexture(track_background);
 	UnloadTexture(track_foreground);
+	UnloadImage(track_mask);
 	// Sounds are owned and unloaded by ModuleAudio
 
 	return true;
@@ -217,6 +223,20 @@ void ModuleGame::AddSkidmark(float x, float y, float angle)
 	skidmark_next = (skidmark_next + 1) % MAX_SKIDMARKS;
 	if (skidmark_count < MAX_SKIDMARKS)
 		skidmark_count++;
+}
+
+bool ModuleGame::IsGrass(int x, int y) const
+{
+	int mask_x = x / TRACK_MASK_SCALE;
+	int mask_y = y / TRACK_MASK_SCALE;
+
+	// Outside the image: grass
+	if (mask_x < 0 || mask_y < 0 || mask_x >= track_mask.width || mask_y >= track_mask.height)
+		return true;
+
+	// Green = grass, black = road
+	Color c = GetImageColor(track_mask, mask_x, mask_y);
+	return c.g > 128;
 }
 
 // States --------------------------------------------------------------
