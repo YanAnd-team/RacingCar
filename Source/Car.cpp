@@ -153,6 +153,16 @@ force += -mass * DRAG * speed * velocity;
 b->ApplyForceToCenter(force, true);
 // 4. Floor friction (rolling resistance), it needs the other forces of this step
 App->physics->ApplyFriction(pbody, force);
+// 5. Steering: we want this angular velocity. Going backwards the steering is inverted, like a real car
+float turn = fabsf(forward_speed) / FULL_TURN_SPEED;
+if (turn > 1.0f)
+turn = 1.0f;
+if (forward_speed < 0.0f)
+	turn = -turn;
+
+float wanted = steer * MAX_TURN_RATE * turn;
+float angular_impulse = b->GetInertia() * (wanted - b->GetAngularVelocity()) * STEER_RESPONSE;
+b->ApplyAngularImpulse(angular_impulse, true);
 }
 void Car::Draw() const
 {
