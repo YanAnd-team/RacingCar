@@ -200,9 +200,16 @@ void ModuleGame::DrawTitle() const
 {
 	const int cx = SCREEN_WIDTH / 2;
 
-	DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.5f));
-	App->fonts->DrawTextCentered(WINDOW_TITLE, cx, SCREEN_HEIGHT / 3, 80, WHITE);
-	App->fonts->DrawTextCentered("Press ENTER to start", cx, SCREEN_HEIGHT / 2 + 40, 30, LIGHTGRAY);
+	DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Fade(BLACK, 0.6f));
+	App->fonts->DrawTextCentered(WINDOW_TITLE, cx, 60, 80, YELLOW);
+
+	// The selected car, big and turning a bit
+	float angle = sinf((float)state_timer.ReadSec() * 1.5f) * 12.0f;
+	Texture2D texture = car_textures[selected_model];
+	float scale = 4.0f;
+	DrawTexturePro(texture, Rectangle{ 0.0f, 0.0f, (float)texture.width, (float)texture.height },
+		Rectangle{ (float)cx, 320.0f, texture.width * scale, texture.height * scale },
+		Vector2{ texture.width * scale / 2.0f, texture.height * scale / 2.0f }, angle, WHITE);
 }
 
 void ModuleGame::DrawCountdown() const
