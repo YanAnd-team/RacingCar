@@ -15,6 +15,12 @@
 #define BRAKE_ACCEL       14.0f
 #define REVERSE_ACCEL     5.0f
 #define MAX_REVERSE_SPEED 3.0f  // m/s, top speed when going backwards
+
+// Air drag: F = -m * DRAG * |v| * v, always against the motion
+// Top speed is where the engine and the drag + floor friction are equal:
+// ENGINE_ACCEL = DRAG * v^2 + mu * g   ->   v_max = sqrt((ENGINE_ACCEL - mu * g) / DRAG)
+// v_max = sqrt((8 - 0.1 * 9.8) / 0.064) = 10.5 m/s (about 523 pixels/s)
+#define DRAG 0.064f
 const CarModel car_models[NUM_CAR_MODELS] = {
 	{ "RED LIGHTNING", "Assets/Sprites/Cars/car_red.png", 30, 56 },
 	{ "ROADSTER", "Assets/Sprites/Cars/car_roadster.png", 30, 56 },
