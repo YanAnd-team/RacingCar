@@ -5,7 +5,7 @@
 #include "ModuleAudio.h"
 #include "ModuleFonts.h"
 #include "ModulePhysics.h"
-
+#include "ModulePlayer.h"
 #include <math.h>
 
 // Seconds of "3, 2, 1" before GO
@@ -143,7 +143,11 @@ void ModuleGame::UpdateTitle()
 	}
 
 	if (changed)
+	{
 		App->audio->PlayFx(countdown_fx);
+		// Put the chosen car on the start grid (TODO: the AI takes the other models, #24)
+		App->player->PrepareRace(selected_model);
+	}
 
 	if (IsKeyPressed(KEY_ENTER))
 		ChangeState(GameState::COUNTDOWN);
