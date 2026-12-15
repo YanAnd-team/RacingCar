@@ -3,11 +3,11 @@
 #include "ModuleFonts.h"
 
 // Change this to a .ttf in Assets to use a custom font
-#define UI_FONT_PATH ""
-#define UI_FONT_SIZE 48
+#define UI_FONT_PATH "Assets/Common/font_press_start_2p.ttf"
+#define UI_FONT_SIZE 16
 
 // Spacing between letters, relative to the font size
-#define UI_FONT_SPACING 0.1f
+#define UI_FONT_SPACING 0.0f
 
 ModuleFonts::ModuleFonts(Application* app, bool start_enabled) : Module(app, start_enabled)
 {
@@ -27,6 +27,7 @@ bool ModuleFonts::Init()
 	if (UI_FONT_PATH[0] != '\0' && FileExists(UI_FONT_PATH))
 	{
 		font = LoadFontEx(UI_FONT_PATH, UI_FONT_SIZE, NULL, 0);
+		SetTextureFilter(font.texture, TEXTURE_FILTER_POINT);
 		custom_font = true;
 	}
 	else
