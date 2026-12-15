@@ -147,7 +147,10 @@ void ModuleGame::ChangeState(GameState new_state)
 
 	case GameState::COUNTDOWN:
 		countdown_last_beep = -1;
+		last_laps_done = 0;
 		App->player->PrepareRace(selected_model);
+		// Music of the race, starts while the countdown runs (same as the reference project)
+		App->audio->PlayMusic("Assets/Audio/Music/race_theme.mp3");
 		break;
 
 	case GameState::RACE:
@@ -156,6 +159,11 @@ void ModuleGame::ChangeState(GameState new_state)
 
 	case GameState::RESULTS:
 		final_time = race_timer.ReadSec();
+		// Won the race = victory music, otherwise back to the menu music
+		if (App->player->car.position == 1)
+			App->audio->PlayMusic("Assets/Audio/Music/victory_theme.mp3");
+		else
+			App->audio->PlayMusic("Assets/Audio/Music/menu_theme.mp3");
 		break;
 
 	default:
