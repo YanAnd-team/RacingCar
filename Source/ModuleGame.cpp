@@ -50,6 +50,8 @@ ModuleGame::ModuleGame(Application* app, bool start_enabled) : Module(app, start
 	pickup_fx = 0;
 	boost_fx = 0;
 	last_laps_done = 0;
+	skidmark_count = 0;
+	skidmark_next = 0;
 }
 
 ModuleGame::~ModuleGame()
@@ -148,6 +150,9 @@ void ModuleGame::ChangeState(GameState new_state)
 	case GameState::COUNTDOWN:
 		countdown_last_beep = -1;
 		last_laps_done = 0;
+		// Old marks are not from this race
+		skidmark_count = 0;
+		skidmark_next = 0;
 		App->player->PrepareRace(selected_model);
 		// Music of the race, starts while the countdown runs (same as the reference project)
 		App->audio->PlayMusic("Assets/Audio/Music/race_theme.mp3");
